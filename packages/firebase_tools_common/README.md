@@ -47,7 +47,7 @@ Platforms: the emulator, the deploy commands and the export start the
 | Import | Holds |
 | --- | --- |
 | `package:tekartik_firebase_tools_common/firebase_tools_common.dart` | everything but the menus |
-| `package:tekartik_firebase_tools_common/firebase_emulator.dart` | `FirebaseEmulatorService`, `FirebaseEmulator`, `FirebaseEmulatorOptions` |
+| `package:tekartik_firebase_tools_common/firebase_emulator.dart` | `FirebaseEmulatorService`, `FirebaseEmulator`, `FirebaseEmulatorOptions`, `firebaseEmulatorRunUntilEnter` (a `tool/start_emulator.dart` script) |
 | `package:tekartik_firebase_tools_common/firebase_project.dart` | `FirebaseProjectBuilder`, `FirebaseProjectOptions`, `firebaseFolderProjectId` |
 | `package:tekartik_firebase_tools_common/firebase_explorer.dart` | `FirebaseToolsContext` and the three explorers, plus the path helpers |
 | `package:tekartik_firebase_tools_common/firestore_export.dart` | `FirestoreExporter`, `FirestoreExportOptions` |

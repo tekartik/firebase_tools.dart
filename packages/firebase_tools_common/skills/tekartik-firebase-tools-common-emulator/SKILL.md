@@ -5,8 +5,9 @@ description: >-
   firestore, storage, functions, pubsub) of a firebase folder from a dart
   tool/ script, a test or a dev_build menu with tekartik_firebase_tools_common:
   FirebaseEmulatorService, FirebaseEmulatorOptions, EmulatorServiceStatus,
-  FirebaseEmulator, menuFirebaseEmulatorContent, and skipping tests when the
-  emulators are not running.
+  FirebaseEmulator, menuFirebaseEmulatorContent, firebaseEmulatorRunUntilEnter
+  (a tool/start_emulator.dart script), and skipping tests when the emulators
+  are not running.
 ---
 
 # Firebase emulators from dart with tekartik_firebase_tools_common
@@ -76,6 +77,12 @@ re-exports it.
   `project id`, `start`, `start auth only` / `firestore only` /
   `storage only` / `functions only` and `stop`; leaving the menu stops what
   it started.
+* A `tool/start_emulator.dart` script is
+  `firebaseEmulatorRunUntilEnter(service, options:, startedMessage:)`: it
+  checks the status (false when the cli cannot run it: `exit(1)`, an
+  emulator already running is left as is), creates the persist folder
+  (`firebaseEmulatorPersistDirectory`: the cli refuses to import a missing
+  one), starts, waits for enter, then stops.
 * The ports are the ones of `firebase.json`; keep the client side (host,
   ports, project id) in one pure dart file shared by the app, the tests and
   the scripts rather than repeating the literals.
