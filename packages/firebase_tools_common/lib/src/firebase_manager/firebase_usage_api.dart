@@ -68,19 +68,118 @@ Map<String, ({int value, DateTime? time})> _latestPerSite(
   return values;
 }
 
+/// Storage used by a project, from Cloud Monitoring: the latest measure of
+/// each kind (summed over its sites, buckets, databases, repositories), null
+/// when not reported (unused, or the api not enabled).
+///
+/// An estimate: each service measures at its own pace (hourly to daily).
+class FirebaseProjectStorageUsage {
+  /// Hosting (the releases kept of every site).
+  final int? hostingBytes;
+
+  /// Cloud Storage buckets (the Firebase Storage one, the functions sources
+  /// and container images...).
+  final int? cloudStorageBytes;
+
+  /// Firestore databases (data and indexes, backups, point in time
+  /// recovery).
+  final int? firestoreBytes;
+
+  /// Realtime Database instances.
+  final int? databaseBytes;
+
+  /// Artifact Registry repositories (the images of the functions).
+  final int? artifactRegistryBytes;
+
+  /// A storage usage.
+  FirebaseProjectStorageUsage({
+    this.hostingBytes,
+    this.cloudStorageBytes,
+    this.firestoreBytes,
+    this.databaseBytes,
+    this.artifactRegistryBytes,
+  });
+
+  /// Total of the kinds reported, 0 when none.
+  int get totalBytes => [
+    hostingBytes,
+    cloudStorageBytes,
+    firestoreBytes,
+    databaseBytes,
+    artifactRegistryBytes,
+  ].fold(0, (sum, bytes) => sum + (bytes ?? 0));
+
+  @override
+  String toString() =>
+      'total $totalBytes (hosting $hostingBytes, storage $cloudStorageBytes, '
+      'firestore $firestoreBytes, database $databaseBytes, '
+      'artifact registry $artifactRegistryBytes)';
+}
+
+/// Cloud Monitoring metric types of [FirebaseProjectStorageUsage].
+const firebaseHostingStorageMetricType =
+    'firebasehosting.googleapis.com/storage/total_bytes';
+
+/// Cloud Storage bytes, per bucket and storage class.
+const cloudStorageStorageMetricType =
+    'storage.googleapis.com/storage/total_bytes';
+
+/// Firestore storage metric types, per database.
+const firestoreStorageMetricTypes = [
+  'firestore.googleapis.com/storage/data_and_index_storage_bytes',
+  'firestore.googleapis.com/storage/backups_storage_bytes',
+  'firestore.googleapis.com/storage/pitr_storage_bytes',
+];
+
+/// Realtime Database bytes, per instance.
+const firebaseDatabaseStorageMetricType =
+    'firebasedatabase.googleapis.com/storage/total_bytes';
+
+/// Artifact Registry bytes, per repository.
+const artifactRegistryStorageMetricType =
+    'artifactregistry.googleapis.com/repository/size';
+
+/// Sum of the latest point of each series of a time series list (points are
+/// newest first, int64 or double values), null when no series.
+int? _sumLatest(Map<String, Object?> json) {
+  int? sum;
+  for (var series in (json['timeSeries'] as List?) ?? const []) {
+    var points = ((series as Map)['points'] as List?) ?? const [];
+    if (points.isEmpty) {
+      continue;
+    }
+    var value = ((points.first as Map)['value'] as Map?)
+        ?.cast<String, Object?>();
+    var number =
+        num.tryParse(value?['int64Value']?.toString() ?? '') ??
+        (value?['doubleValue'] as num?);
+    if (number != null) {
+      sum = (sum ?? 0) + number.round();
+    }
+  }
+  return sum;
+}
+
 /// Cloud Monitoring REST API (v3), the usage metrics of Firebase.
 extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
   /// Time series of a metric type for a project, between [start] and now.
+  ///
+  /// [alignmentPeriod] (`86400s`) and [perSeriesAligner] (`ALIGN_MAX`)
+  /// reduce the points returned to one per period when set.
   Future<Map<String, Object?>> getMetricTimeSeries(
     String projectId,
     String metricType, {
     required DateTime start,
+    String? alignmentPeriod,
+    String? perSeriesAligner,
   }) {
     var query = Uri(
       queryParameters: {
         'filter': 'metric.type = "$metricType"',
         'interval.startTime': start.toUtc().toIso8601String(),
         'interval.endTime': DateTime.now().toUtc().toIso8601String(),
+        'aggregation.alignmentPeriod': ?alignmentPeriod,
+        'aggregation.perSeriesAligner': ?perSeriesAligner,
       },
     ).query;
     return sendJson(
@@ -123,5 +222,66 @@ extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
               ._copyWith(monthlySentBytes: entry.value.value);
     }
     return usages;
+  }
+
+  /// The storage used by [projectId] (see [FirebaseProjectStorageUsage]),
+  /// from the measures of the last [days] days (one per day per series).
+  ///
+  /// A kind whose read fails is left null; throws the first error when every
+  /// read fails (Cloud Monitoring api not enabled, no permission).
+  Future<FirebaseProjectStorageUsage> getStorageUsage(
+    String projectId, {
+    int days = 3,
+  }) async {
+    var start = DateTime.now().toUtc().subtract(Duration(days: days));
+    Object? firstError;
+    StackTrace? firstStackTrace;
+    var failures = 0;
+    var reads = 0;
+    Future<int?> read(String metricType) async {
+      reads++;
+      try {
+        return _sumLatest(
+          await getMetricTimeSeries(
+            projectId,
+            metricType,
+            start: start,
+            alignmentPeriod: '86400s',
+            perSeriesAligner: 'ALIGN_MAX',
+          ),
+        );
+      } catch (e, st) {
+        failures++;
+        firstError ??= e;
+        firstStackTrace ??= st;
+        return null;
+      }
+    }
+
+    Future<int?> readSum(List<String> metricTypes) async {
+      var values = await Future.wait(metricTypes.map(read));
+      return values.fold<int?>(
+        null,
+        (sum, value) => value == null ? sum : (sum ?? 0) + value,
+      );
+    }
+
+    var values = await Future.wait([
+      read(firebaseHostingStorageMetricType),
+      read(cloudStorageStorageMetricType),
+      readSum(firestoreStorageMetricTypes),
+      read(firebaseDatabaseStorageMetricType),
+      read(artifactRegistryStorageMetricType),
+    ]);
+    if (failures == reads && firstError != null) {
+      Error.throwWithStackTrace(firstError!, firstStackTrace!);
+    }
+    return FirebaseProjectStorageUsage(
+      hostingBytes: values[0],
+      cloudStorageBytes: values[1],
+      firestoreBytes: values[2],
+      databaseBytes: values[3],
+      artifactRegistryBytes: values[4],
+    );
   }
 }

@@ -258,4 +258,218 @@ void main() {
       expect(hosting.patches.length, 2);
     });
   });
+
+  group('resource manager', () {
+    FirebaseManagerClient newClient(
+      Future<http.Response> Function(http.Request request) handle,
+    ) => FirebaseManagerClient(
+      tokenProvider: GoogleAccessTokenProvider.function(() async => 'token'),
+      client: MockClient(handle),
+    );
+    http.Response json(Object body) => http.Response(jsonEncode(body), 200);
+
+    test('GoogleCloudProjectAccess', () {
+      var access = GoogleCloudProjectAccess.fromPolicy({
+        'bindings': [
+          {
+            'role': 'roles/owner',
+            'members': [
+              'user:Me@Example.com',
+              'user:someone@client.example',
+              'serviceAccount:p1@p1.iam.gserviceaccount.com',
+              'deleted:user:old@client.example?uid=1',
+            ],
+          },
+          {
+            'role': 'roles/firebase.admin',
+            'members': ['user:me@example.com'],
+          },
+          {
+            'role': 'roles/editor',
+            'members': ['group:team@example.com'],
+          },
+          {
+            'role': 'roles/viewer',
+            'members': ['user:me@example.com'],
+            'condition': {'expression': 'request.time < timestamp("x")'},
+          },
+        ],
+      }, account: 'me@example.com');
+      expect(access.roles, ['firebase.admin', 'owner']);
+      expect(access.isOwner, isTrue);
+      expect(access.otherOwnerDomains('me@example.com'), [
+        'client.example',
+        'service account',
+      ]);
+      expect(access.otherOwnerDomains(null), [
+        'client.example',
+        'example.com',
+        'service account',
+      ]);
+      var editor = GoogleCloudProjectAccess.fromPolicy({
+        'bindings': [
+          {
+            'role': 'roles/editor',
+            'members': ['user:me@example.com'],
+          },
+          {
+            'role': 'roles/owner',
+            'members': ['user:boss@gmail.com'],
+          },
+        ],
+      }, account: 'me@example.com');
+      expect(editor.roles, ['editor']);
+      expect(editor.isOwner, isFalse);
+      expect(editor.otherOwnerDomains('me@example.com'), ['gmail.com']);
+      expect(
+        GoogleCloudProjectAccess.fromPolicy(
+          {},
+          account: 'me@example.com',
+        ).roles,
+        isEmpty,
+      );
+    });
+
+    test('listCloudProjects, searchOrganizations, getProjectAccess', () async {
+      var client = newClient((request) async {
+        var url = request.url;
+        expect(url.host, 'cloudresourcemanager.googleapis.com');
+        if (url.path == '/v1/projects') {
+          expect(url.queryParameters['filter'], 'lifecycleState:ACTIVE');
+          return json({
+            'projects': [
+              {
+                'projectId': 'p1',
+                'parent': {'type': 'organization', 'id': '123'},
+              },
+              {'projectId': 'p2'},
+            ],
+          });
+        }
+        if (url.path == '/v1/organizations:search') {
+          expect(request.method, 'POST');
+          return json({
+            'organizations': [
+              {'name': 'organizations/123', 'displayName': 'example.com'},
+            ],
+          });
+        }
+        expect(url.path, '/v1/projects/p1:getIamPolicy');
+        expect(request.method, 'POST');
+        return json({
+          'bindings': [
+            {
+              'role': 'roles/owner',
+              'members': ['user:me@example.com'],
+            },
+          ],
+        });
+      });
+      var projects = await client.listCloudProjects();
+      expect(projects.map((project) => project.parent), [
+        'organization/123',
+        null,
+      ]);
+      var organizations = await client.searchOrganizations();
+      expect(organizations.single.id, '123');
+      expect(organizations.single.displayName, 'example.com');
+      var access = await client.getProjectAccess(
+        'p1',
+        account: 'me@example.com',
+      );
+      expect(access.isOwner, isTrue);
+      expect(access.otherOwnerDomains('me@example.com'), isEmpty);
+    });
+
+    test('getAccountEmail', () async {
+      var client = newClient((request) async {
+        expect(request.url.host, 'oauth2.googleapis.com');
+        expect(request.url.queryParameters['access_token'], 'token');
+        return json({'email': 'me@example.com', 'scope': 'x'});
+      });
+      expect(await client.getAccountEmail(), 'me@example.com');
+    });
+  });
+
+  group('storage usage', () {
+    test('getStorageUsage', () async {
+      var queries = <String>[];
+      var client = FirebaseManagerClient(
+        tokenProvider: GoogleAccessTokenProvider.function(() async => 'token'),
+        client: MockClient((request) async {
+          var parameters = request.url.queryParameters;
+          var filter = parameters['filter']!;
+          queries.add(filter);
+          expect(parameters['aggregation.alignmentPeriod'], '86400s');
+          expect(parameters['aggregation.perSeriesAligner'], 'ALIGN_MAX');
+          Map<String, Object?> series(List<Object> values) => {
+            'points': [
+              for (var value in values)
+                {
+                  'value': value is int
+                      ? {'int64Value': '$value'}
+                      : {'doubleValue': value},
+                },
+            ],
+          };
+          List<Map<String, Object?>> seriesList;
+          if (filter.contains(cloudStorageStorageMetricType)) {
+            // Newest first, doubles: 2 buckets.
+            seriesList = [
+              series([1000.4, 900.0]),
+              series([500.0]),
+            ];
+          } else if (filter.contains(firebaseHostingStorageMetricType)) {
+            seriesList = [
+              series([300]),
+              series([200, 100]),
+            ];
+          } else if (filter.contains('data_and_index_storage_bytes')) {
+            seriesList = [
+              series([50]),
+            ];
+          } else if (filter.contains('backups_storage_bytes')) {
+            seriesList = [
+              series([7]),
+            ];
+          } else if (filter.contains(artifactRegistryStorageMetricType)) {
+            return http.Response(
+              jsonEncode({
+                'error': {'message': 'denied'},
+              }),
+              403,
+            );
+          } else {
+            return http.Response('{}', 200);
+          }
+          return http.Response(jsonEncode({'timeSeries': seriesList}), 200);
+        }),
+      );
+      var usage = await client.getStorageUsage('p1');
+      expect(usage.cloudStorageBytes, 1500);
+      expect(usage.hostingBytes, 500);
+      expect(usage.firestoreBytes, 57);
+      expect(usage.databaseBytes, isNull);
+      expect(usage.artifactRegistryBytes, isNull);
+      expect(usage.totalBytes, 2057);
+      expect(queries.length, 7);
+
+      // Every read failing: the error is thrown.
+      var failing = FirebaseManagerClient(
+        tokenProvider: GoogleAccessTokenProvider.function(() async => 'token'),
+        client: MockClient(
+          (request) async => http.Response(
+            jsonEncode({
+              'error': {'message': 'Cloud Monitoring API has not been used'},
+            }),
+            403,
+          ),
+        ),
+      );
+      await expectLater(
+        failing.getStorageUsage('p1'),
+        throwsA(isA<FirebaseRestException>()),
+      );
+    });
+  });
 }
