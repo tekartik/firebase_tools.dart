@@ -333,6 +333,66 @@ Hosting, egress and discounts, and prices the Firestore backups and point in
 time recovery storage at the data storage price (an overstatement on a
 project with backups).
 
+### The amount billed (Cloud Billing export)
+
+The estimate is not the bill. The exact amount Google billed is in the Cloud
+Billing **detailed usage cost** export, a BigQuery table
+(`gcp_billing_export_resource_v1_<billing account id>`, `-` written `_`) that
+the account owner turns on in the console (Billing, Billing export, BigQuery
+export, Detailed usage cost; no API sets it up). The readers are extensions
+too, read only (the only BigQuery job is a `SELECT`, billing at most 1 GiB):
+
+```dart
+import 'package:tekartik_firebase_tools_common/firebase_manager.dart';
+
+Future<void> printBilled(
+  FirebaseManagerClient client,
+  List<String> projectIds,
+) async {
+  // The tables in the BigQuery datasets of the projects (a disabled BigQuery
+  // API is "no table", a project failing is in failedProjectIds).
+  var scan = await client.findBillingExportTables(projectIds);
+  for (var table in scan.tables) {
+    // The Pacific month of the invoice, `202611`.
+    var month = billingInvoiceMonth(DateTime.now().toUtc());
+    var costs = await client.getBillingExportCosts(table, month: month);
+    // No row yet in the first hours of a month: read
+    // `previousBillingInvoiceMonth(month)` and say its month.
+    print('${table.billingAccountId}: ${costs.rows.length} rows, to '
+        '${costs.usageEndTime}');
+    for (var projectId in {for (var row in costs.rows) ?row.projectId}) {
+      print('  $projectId ${costs.projectTotal(projectId).toStringAsFixed(2)} '
+          '${costs.currency}');
+    }
+    // The rows without project (support, taxes) are never a project's.
+    print('  other: ${costs.accountTotals({}).other.toStringAsFixed(2)}');
+  }
+}
+```
+
+- `findBillingExportTables(projectIds)` lists the datasets and tables of the
+  projects (4 at a time, one retry after a 429) and returns a
+  `BillingExportScan` (`tables`, `projectCount`, `failedProjectIds`); the
+  standard export (`gcp_billing_export_v1_`) and the pricing export are not
+  matched, they lack the resource. Scan the Cloud projects of the account, not
+  only the Firebase ones: the dataset may live in any of them. Several tables
+  for one account (a leftover dataset) are possible: use the one with the
+  latest `BilledCosts.usageEndTime`, never add them up.
+- `getBillingExportCosts(table, month:)` returns `BilledCosts` (`rows`, one
+  `BilledCostRow` per project, service, resource and currency, `usageEndTime`
+  the usage exported up to, the export being a few hours to a day late,
+  `currency`, null when the rows differ). A row's `net` is the cost plus its
+  credits (the free tiers are credits). Months are the Pacific month
+  (`billingInvoiceMonth`), as the invoice. Errors are
+  `FirebaseRestException`s as BigQuery answers them (a 403 `Access Denied` on
+  a table you cannot read).
+- The sums are an extension on `BilledCosts`: `projectTotal`, `productTotals`
+  (per estimated product, by Catalog service id), `cloudRunServiceTotal`,
+  `otherServices` (what the estimate does not price, biggest first),
+  `hasProject` and `accountTotals(shownProjectIds)`: the amounts of the shown
+  projects and of every other row (the other projects and the rows without
+  project), whose sum is the account's amount whatever projects are shown.
+
 ## Menus
 
 `menuFirebaseExplorerContent` declares the auth, firestore and storage

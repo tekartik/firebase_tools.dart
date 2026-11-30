@@ -18,6 +18,19 @@ export 'src/firebase_manager/artifact_registry_api.dart'
         firebaseCleanupPolicyId,
         firebaseCleanupPolicyRefusal,
         firebaseCleanupPolicyPatchBody;
+export 'src/firebase_manager/billed_costs.dart' show BilledCostsSumsExt;
+export 'src/firebase_manager/billing_export_api.dart'
+    show
+        BillingExportTable,
+        BillingExportScan,
+        BilledCostRow,
+        BilledCosts,
+        FirebaseManagerClientBillingExportExt,
+        billingExportTablePrefix,
+        billingAccountIdFromExportTableId,
+        billingExportCostsQuery,
+        billingInvoiceMonth,
+        previousBillingInvoiceMonth;
 export 'src/firebase_manager/cloud_billing_api.dart'
     show
         GoogleBillingInfo,

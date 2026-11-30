@@ -14,7 +14,11 @@ description: >-
   estimateProjectCost, estimateAccounts with the billing account free tiers
   taken off once, isGoogleServiceDisabled), the Artifact Registry cleanup
   policy of the functions images (setFirebaseCleanupPolicy,
-  firebaseCleanupPolicyId, firebaseCleanupPolicyRefusal), and the access
+  firebaseCleanupPolicyId, firebaseCleanupPolicyRefusal), the exact amount
+  billed from the Cloud Billing detailed usage cost export in BigQuery
+  (findBillingExportTables, getBillingExportCosts, BilledCosts and its sums
+  projectTotal, productTotals, cloudRunServiceTotal, otherServices,
+  accountTotals, billingInvoiceMonth), and the access
   token providers (Firebase CLI
   login, gcloud, application default credentials, a custom token).
 ---
@@ -23,9 +27,9 @@ description: >-
 
 `FirebaseManagerClient` calls the Google REST APIs (Firebase Management v1beta1,
 Firebase Hosting v1beta1, Cloud Monitoring v3, Firestore Admin, Cloud Run
-Admin v2, Cloud Scheduler, Artifact Registry, Cloud Billing) with an OAuth
-access token. It holds the projects; the hosting and the usage are extensions
-on it, so new areas can be added the same way.
+Admin v2, Cloud Scheduler, Artifact Registry, Cloud Billing, BigQuery) with an
+OAuth access token. It holds the projects; the hosting and the usage are
+extensions on it, so new areas can be added the same way.
 
 ## Guidelines
 
@@ -181,6 +185,62 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   (`cleanupPolicyDryRun`), setting the policy turns the dry run off and would
   start them. Call `firebaseCleanupPolicyRefusal` first, to explain instead of
   catching.
+
+### The amount billed (Cloud Billing export)
+
+The estimate is not the bill: the exact amount is in the Cloud Billing
+**detailed usage cost** export, a BigQuery table
+`gcp_billing_export_resource_v1_<billing account id>` (`-` written `_`) that
+the owner of the billing account turns on in the console (no API does it; a
+multi-region dataset is backfilled from the previous month, up to five days).
+Everything here is read only.
+
+* `findBillingExportTables(projectIds)` finds the tables in the BigQuery
+  datasets of those projects (`datasets.list`, `tables.list`; 4 projects at a
+  time, one retry after a 429) as a `BillingExportScan`: `tables`
+  (`BillingExportTable`: `projectId`, `datasetId`, `tableId`,
+  `billingAccountId`, `location`, `path`), `projectCount` and
+  `failedProjectIds`. A project whose BigQuery API is not enabled
+  (`isGoogleServiceDisabled`) holds no table, it is not a failure; any other
+  error puts the project in `failedProjectIds` and the scan goes on, so say
+  "no export found" only with the unreadable projects counted. Give it every
+  Cloud project the account sees (Cloud Resource Manager), not only the
+  Firebase ones: the dataset may be in any of them. Cache the scan (it is
+  slow); the standard export (`gcp_billing_export_v1_`) and
+  `cloud_pricing_export` are not matched, they lack the resource.
+* `getBillingExportCosts(table, month: '202611')` runs one `SELECT` in the
+  table's project and location (named query parameters, a partition filter,
+  at most 1 GiB billed so a wrong filter fails instead of scanning the table)
+  and returns `BilledCosts`: `rows` (`BilledCostRow`: `projectId`,
+  `serviceId`, `serviceDescription`, `resourceName`, `resourceGlobalName`,
+  `currency`, `cost`, `credits`, `net` = cost + credits), `usageEndTime` (the
+  usage exported up to: the export is hours to a day late, show it),
+  `readTime`, `currency` (null for rows in several currencies: never add
+  them). `toJson`/`fromJson` cache it. Errors are `FirebaseRestException`
+  (a 403 `Access Denied` on a table that is not readable by this account),
+  `FormatException` (other columns) or `StateError` (job never complete).
+* **The month is the invoice month**, the Pacific month:
+  `billingInvoiceMonth(utc)` (`202611`), `previousBillingInvoiceMonth`. In
+  the first hours of a month it has no row yet: read the previous month and
+  say its month (`€0.71 billed in October`), never show it as this month's.
+  An export turned on this month has no row for the previous one either:
+  "no data yet".
+* The sums are the extension `BilledCostsSumsExt` on `BilledCosts`:
+  `hasProject(id)`, `projectTotal(id)`, `productTotals(id)` (by
+  `usageProductFirestore`, `usageProductCloudRun`, `usageProductScheduler`,
+  `usageProductArtifactRegistry`, from the Catalog service ids),
+  `cloudRunServiceTotal(id, service)` (a `CloudRunServiceUsage`, matched on
+  the global name's location and name, null without row),
+  `otherServices(id)` (the services the estimate does not price, biggest
+  first) and `accountTotals(shownProjectIds)` (`shown` and `other`). A row
+  without project (support, taxes, account level fees) is never a project's:
+  it is in `other`. A row of a project without resource stays in that
+  project's total and product, as the console counts it. Never add the
+  tables of two accounts, nor two tables of one account: use the one with the
+  latest `usageEndTime`.
+* The billed amount is the bill (credits taken off, rounded by Google at the
+  invoice), the estimate is live: show both, the billed one with the time it
+  is exported to, and write it without `≈`.
 
 ## Examples
 
@@ -351,6 +411,43 @@ Future<void> printEstimates(
       '${account.currencyCode} for ${account.projectCount} projects '
       '(${account.gross.toStringAsFixed(2)} before the free tiers)',
     );
+  }
+}
+```
+
+### The amount billed per project this month
+
+```dart
+import 'package:tekartik_firebase_tools_common/firebase_manager.dart';
+
+/// The amount billed this month to each project of the Cloud projects given,
+/// per billing account with an export.
+Future<void> printBilled(
+  FirebaseManagerClient client,
+  List<String> projectIds,
+) async {
+  var scan = await client.findBillingExportTables(projectIds);
+  if (scan.tables.isEmpty) {
+    print('no billing export found (${scan.failedProjectIds.length} projects '
+        'not readable)');
+    return;
+  }
+  var month = billingInvoiceMonth(DateTime.now().toUtc());
+  for (var table in scan.tables) {
+    try {
+      var costs = await client.getBillingExportCosts(table, month: month);
+      for (var projectId in {for (var row in costs.rows) ?row.projectId}) {
+        print(
+          '${table.billingAccountId} $projectId '
+          '${costs.projectTotal(projectId).toStringAsFixed(2)} '
+          '${costs.currency} (to ${costs.usageEndTime})',
+        );
+      }
+      print('other: ${costs.accountTotals({}).other.toStringAsFixed(2)}');
+    } on FirebaseRestException catch (e) {
+      // One account not readable never hides the others.
+      print('${table.billingAccountId}: $e');
+    }
   }
 }
 ```

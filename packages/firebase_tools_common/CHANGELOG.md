@@ -1,5 +1,19 @@
 ## Unreleased
 
+- `firebase_manager.dart`: `findBillingExportTables` finds the Cloud Billing
+  detailed usage cost export tables in the BigQuery datasets of projects
+  (`BillingExportScan`, `BillingExportTable`, `billingExportTablePrefix`).
+- `firebase_manager.dart`: `getBillingExportCosts` reads the costs of an
+  invoice month from such a table, a read only query with named parameters
+  billing at most 1 GiB (`BilledCosts`, `BilledCostRow`,
+  `billingExportCostsQuery`, `billingInvoiceMonth`,
+  `previousBillingInvoiceMonth`).
+- `firebase_manager.dart`: the sums of the billed costs (`BilledCostsSumsExt`
+  on `BilledCosts`): `projectTotal`, `productTotals`, `cloudRunServiceTotal`,
+  `otherServices`, `accountTotals` (rows without project in `other`) and
+  `hasProject`: the exact amount billed per project, product and Cloud Run
+  service, next to the usage estimate (documented in the README and the
+  package skill).
 - `firebase_manager.dart`: the usage of a project this month and its cost
   estimate: `getFirestoreUsage` (per database and Pacific day),
   `getCloudRunUsage`, `getCloudSchedulerJobs`,
