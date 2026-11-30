@@ -6,17 +6,25 @@ description: >-
   listing the projects, their hosting sites, the hosting release storage
   setting (maxVersions, number of previous releases kept) and setting or
   limiting it for many projects at once, the hosting versions and their
-  size, the hosting storage usage from cloud monitoring, and the access token
-  providers (Firebase CLI login, gcloud, application default credentials, a
-  custom token).
+  size, the hosting storage usage from cloud monitoring, the usage of a
+  project this month and its cost estimate (getFirestoreUsage per database
+  and Pacific day, getCloudRunUsage, getCloudSchedulerJobs,
+  getArtifactRegistryRepositories, getBillingInfo, the Cloud Billing Catalog
+  prices with getCatalogSkus, pickSkuPrice and SkuPrice.unitPrice,
+  estimateProjectCost, estimateAccounts with the billing account free tiers
+  taken off once, isGoogleServiceDisabled), the Artifact Registry cleanup
+  policy of the functions images (setFirebaseCleanupPolicy,
+  firebaseCleanupPolicyRefusal), and the access token providers (Firebase CLI
+  login, gcloud, application default credentials, a custom token).
 ---
 
 # Managing Firebase projects with tekartik_firebase_tools_common
 
 `FirebaseManagerClient` calls the Google REST APIs (Firebase Management v1beta1,
-Firebase Hosting v1beta1, Cloud Monitoring v3) with an OAuth access token. It
-holds the projects; the hosting and the usage are extensions on it, so new
-areas can be added the same way.
+Firebase Hosting v1beta1, Cloud Monitoring v3, Firestore Admin, Cloud Run
+Admin v2, Cloud Scheduler, Artifact Registry, Cloud Billing) with an OAuth
+access token. It holds the projects; the hosting and the usage are extensions
+on it, so new areas can be added the same way.
 
 ## Guidelines
 
@@ -63,6 +71,104 @@ areas can be added the same way.
 * `getHostingUsage(projectId)` returns the storage per site id from Cloud
   Monitoring (`firebasehosting.googleapis.com/storage/total_bytes`, measured a
   few times a day) and the bytes sent this month when reported (often not).
+
+### Usage of a project and its cost estimate
+
+Days and months are Pacific time (`America/Los_Angeles`, US daylight saving):
+the Firestore free quotas reset at Pacific midnight, Monitoring daily buckets
+end on it and so does the billing month. `now:` (UTC) on the readers is for
+tests. The helpers `pacificDay(utc)` (`2026-11-29`), `pacificMonthStart(utc)`
+and `pacificMidnightAfter(utc)` return Pacific days and midnights (UTC
+instants), also for the 23 and 25 hour days of the daylight saving changes.
+
+* **Not used is not an error**: `isGoogleServiceDisabled(error)` is true for
+  the 403 of an API not enabled (`SERVICE_DISABLED`, `has not been used in
+  project`). The readers return `null` for it (`getFirestoreUsage` also for a
+  project without database), so a product reads as "not used", no error and
+  no amount. Any other error is thrown: catch per product, one failing
+  product must not hide the others. Exception: a Cloud Monitoring API not
+  enabled is a `StateError` from `getFirestoreUsage` and `getCloudRunUsage`
+  (the usage cannot be read, which is not "not used").
+* `getFirestoreUsage(projectId)`: `FirestoreUsage` with `days` (every Pacific
+  day of the month to date and of the last 7 days, today last, zeros for a
+  quiet day), `today`, `peak7Days`, `monthTotals` and `storageBytes`, all of
+  the `(default)` database, the only one with the free quotas
+  (`firestoreFreeDailyReads` 50000, `firestoreFreeDailyWrites` 20000,
+  `firestoreFreeDailyDeletes` 20000, `firestoreFreeStorageBytes` 1 GiB). The
+  other databases are `otherDatabases` (`FirestoreDatabaseUsage`, billed in
+  full), per database, never summed with `(default)`. `listFirestoreDatabases`
+  gives the databases and their location.
+* `getCloudRunUsage(projectId)`: the services of every location (gen 2
+  Cloud Functions are services) with this month's `requests` and
+  `billableSeconds`, `cpuSeconds` and `gibSeconds` (billable time x limit),
+  `requestBased` or instance based CPU. A service deleted this month but
+  still billed comes last with `deleted: true`, its limits (`cpuLimit`,
+  `memoryBytes`, so `cpuSeconds`, `gibSeconds`) unknown (`null`).
+* `getCloudSchedulerJobs(projectId)` reads the jobs of every location
+  (schedule, state, last attempt); `job.failed` and `job.statusCodeName`
+  (`NOT_FOUND`) give a failed last run.
+* `getArtifactRegistryRepositories(projectId)` reads the repositories of every
+  location with `sizeBytes`, `cleanupPolicyIds`, `cleanupPolicyDryRun`,
+  `firebaseCleanupDays` and `isFunctionsRepository` (`gcf-artifacts`, the
+  images of the Cloud Functions).
+* `getBillingInfo(projectId)`: `GoogleBillingInfo` (`enabled`, billing
+  account, `currencyCode`). `null` when the billing is not readable (403: not
+  a billing viewer), `enabled: false` for a project without billing (Spark),
+  `currencyCode` null when only the account is not readable: no amount in
+  those cases, never a guessed currency.
+* **Prices** come from the Cloud Billing Catalog, never from constants:
+  `getCatalogSkus(serviceId, currencyCode: 'EUR')` for each
+  `UsagePriceKey.serviceId` (every page, only the SKUs the keys can pick),
+  then `pickSkuPrice(skus, UsagePriceKey.runRequests, region: 'europe-west1')`
+  (`null`: "no price found"; the Firestore region is the database location
+  id, `eur3`). Cache the SKUs (`SkuPrice.toJson`/`fromJson`), they change
+  rarely: a week is fine.
+* **Price a usage with `SkuPrice.unitPrice`**, not `priceOf`. A Catalog price
+  keeps its tiers and the free part is the start of the first paid tier,
+  per aggregation period (per project and day for Firestore, per billing
+  account and month for the others). `unitPrice` is the price of one unit past
+  that free part: use it on a usage whose free part was already taken off (the
+  Firestore daily quota per day, the account's free tier once). `priceOf`
+  over a month of a project would give the free tier to every project and
+  every month again.
+* `estimateProjectCost(usage, prices)` takes a `ProjectUsage` (the products
+  read, `null` for one not used or failed, its message in `errors` by
+  `usageProduct...` key, `billing`, `readTime`) and the Catalog SKUs, and
+  returns a `ProjectEstimate` (`lines` per product with `details` per item,
+  `total`, `currencyCode`), or `null` when there is no amount to compute
+  (billing not readable, disabled, account not readable). It is accrued to the
+  usage's read time (each project in its own Pacific month and days so far),
+  uses only the SKUs in the currency of the billing account, and a usage
+  without price gives an `amount` of `null`. It does **not** take off the free
+  tiers of the billing account (Cloud Run requests, vCPU and GiB seconds,
+  Scheduler 93 job-days, Artifact Registry 0.5 GiB: `cloudRunFree...`,
+  `cloudSchedulerFreeMonthlyJobDays`, `artifactRegistryFreeGib`), only the
+  per day Firestore quotas.
+* `estimateAccounts([(usage, estimate), ...], now:)` adds the projects per
+  billing account and currency and takes the free tiers off **once per
+  account** (`AccountEstimate.gross` before, `total` after, `projectCount`).
+  Each estimate stays at its own read time; the ones of another Pacific month
+  than `now` are left out of the sums (`staleCount`). It covers the projects
+  given: the total of an account is complete only if every project of the
+  account is given and read this month.
+* **The estimate is approximate**: the products it prices are Firestore,
+  Cloud Run (gen 2 functions included), Cloud Scheduler (every job, paused
+  ones too) and Artifact Registry; not gen 1 functions, Cloud Storage,
+  Hosting, egress or discounts. Present it as `≈` with what it leaves out.
+* `setFirebaseCleanupPolicy(repositoryName, days:)` sets the policy of
+  `firebase functions:artifacts:setpolicy` (`firebase-functions-cleanup`: the
+  images of any tag older than `days` days, 1 by default, are deleted) on a
+  `gcf-artifacts` repository (`projects/<p>/locations/<l>/repositories/gcf-artifacts`),
+  keeping its other policies and its labels but the CLI's opt-out one. It is
+  the only write of the usage api and **it deletes images for good: never call
+  it without asking the user first**, showing the repository and the days, and
+  never on a project they marked as not to touch. It throws an
+  `ArgumentError` (before any request) for another repository or `days < 1`,
+  and a `StateError` when `firebaseCleanupPolicyRefusal(repository)` is not
+  null: the repository's other policies are in dry run
+  (`cleanupPolicyDryRun`), setting the policy turns the dry run off and would
+  start them. Call `firebaseCleanupPolicyRefusal` first, to explain instead of
+  catching.
 
 ## Examples
 
@@ -130,4 +236,144 @@ FirebaseManagerClient webClient(Future<String> Function() signInToken) =>
         description: 'google sign-in',
       ),
     );
+```
+
+### Usage and cost estimate of some projects, per billing account
+
+```dart
+import 'package:tekartik_firebase_tools_common/firebase_manager.dart';
+
+/// Reads a product, `null` when not used or failed (the error is kept).
+Future<T?> _read<T>(
+  Map<String, String> errors,
+  String product,
+  Future<T?> Function() reader,
+) async {
+  try {
+    return await reader();
+  } catch (e) {
+    errors[product] = '$e';
+    return null;
+  }
+}
+
+Future<ProjectUsage> readUsage(
+  FirebaseManagerClient client,
+  String projectId,
+) async {
+  var errors = <String, String>{};
+  var readTime = DateTime.now().toUtc();
+  var (billing, firestore, cloudRun, scheduler, repositories) = await (
+    _read(errors, usageProductBilling, () => client.getBillingInfo(projectId)),
+    _read(
+      errors,
+      usageProductFirestore,
+      () => client.getFirestoreUsage(projectId, now: readTime),
+    ),
+    _read(
+      errors,
+      usageProductCloudRun,
+      () => client.getCloudRunUsage(projectId, now: readTime),
+    ),
+    _read(
+      errors,
+      usageProductScheduler,
+      () => client.getCloudSchedulerJobs(projectId),
+    ),
+    _read(
+      errors,
+      usageProductArtifactRegistry,
+      () => client.getArtifactRegistryRepositories(projectId),
+    ),
+  ).wait;
+  return ProjectUsage(
+    projectId: projectId,
+    readTime: readTime,
+    billing: billing,
+    firestore: firestore,
+    cloudRun: cloudRun,
+    scheduler: scheduler,
+    artifactRegistry: repositories,
+    errors: errors,
+  );
+}
+
+Future<void> printEstimates(
+  FirebaseManagerClient client,
+  List<String> projectIds,
+) async {
+  var projects = <(ProjectUsage, ProjectEstimate)>[];
+  var prices = <String, List<SkuPrice>>{};
+  for (var projectId in projectIds) {
+    var usage = await readUsage(client, projectId);
+    var currencyCode = usage.billing?.currencyCode;
+    if (currencyCode == null) {
+      // Spark, or billing not readable: usage only, no amount.
+      print('$projectId: no estimate');
+      continue;
+    }
+    // One read of the Catalog per currency (cache it for a week).
+    var skus = prices[currencyCode] ??= [
+      for (var serviceId in {
+        for (var key in UsagePriceKey.values) key.serviceId,
+      })
+        ...await client.getCatalogSkus(serviceId, currencyCode: currencyCode),
+    ];
+    var estimate = estimateProjectCost(usage, skus);
+    if (estimate == null) {
+      continue;
+    }
+    projects.add((usage, estimate));
+    print('$projectId: ≈ ${estimate.total.toStringAsFixed(2)} $currencyCode');
+    for (var line in estimate.lines) {
+      // A null amount is "no price found".
+      print(
+        '  ${line.product}: ${line.amount?.toStringAsFixed(2)} ${line.usage}',
+      );
+    }
+  }
+  // The free tiers of each billing account are taken off once.
+  for (var account in estimateAccounts(projects, now: DateTime.now().toUtc())) {
+    print(
+      '${account.billingAccountName}: ≈ ${account.total.toStringAsFixed(2)} '
+      '${account.currencyCode} for ${account.projectCount} projects '
+      '(${account.gross.toStringAsFixed(2)} before the free tiers)',
+    );
+  }
+}
+```
+
+### Set the cleanup policy of the functions images, after asking
+
+`confirm` is a stub for the caller's own question to the user (a prompt, a dialog).
+
+```dart
+import 'package:tekartik_firebase_tools_common/firebase_manager.dart';
+
+Future<bool> confirm(String question) async => false;
+
+/// Sets the cleanup policy of the functions images, after asking.
+Future<void> cleanFunctionsImages(
+  FirebaseManagerClient client,
+  String projectId,
+) async {
+  var repositories =
+      await client.getArtifactRegistryRepositories(projectId) ?? const [];
+  for (var repository in repositories.where((r) => r.isFunctionsRepository)) {
+    if (repository.firebaseCleanupDays != null) {
+      continue; // Already has the policy.
+    }
+    var refusal = firebaseCleanupPolicyRefusal(repository);
+    if (refusal != null) {
+      print('${repository.name}: $refusal');
+      continue;
+    }
+    if (await confirm(
+      'Delete the images older than 1 day of ${repository.name} '
+      '(${repository.sizeBytes} bytes)?',
+    )) {
+      await client.setFirebaseCleanupPolicy(repository.name, days: 1);
+    }
+  }
+}
 ```
