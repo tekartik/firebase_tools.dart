@@ -1,0 +1,1849 @@
+{
+  "EE2C-7FAC-5E08": [
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/1EE6-6347-FE28",
+      "skuId": "1EE6-6347-FE28",
+      "description": "Cloud Firestore Read Ops Europe 3 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreReadOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 50000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 538
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/0001-48D2-BE14",
+      "skuId": "0001-48D2-BE14",
+      "description": "Cloud Firestore Entity Writes Europe 3 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreEntityPutOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 20000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 1616
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/8291-255C-50FF",
+      "skuId": "8291-255C-50FF",
+      "description": "Cloud Firestore Entity Deletes Europe 3 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreEntityDeleteOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 20000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 179
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/0DBC-A2CA-1BB8",
+      "skuId": "0DBC-A2CA-1BB8",
+      "description": "Cloud Firestore Storage Europe 3 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreStorage",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.mo",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 0.03333333333333333,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 161657999
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte month",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 2787004278374400.0
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/60EE-EF9D-4B76",
+      "skuId": "60EE-EF9D-4B76",
+      "description": "Cloud Firestore Read Ops Europe 3",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreReadOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 538
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/895B-8A9B-00FC",
+      "skuId": "895B-8A9B-00FC",
+      "description": "Cloud Firestore Entity Writes Europe 3",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreEntityPutOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 1616
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/042E-0000-58FD",
+      "skuId": "042E-0000-58FD",
+      "description": "Cloud Firestore Enterprise Read Units Europe 3 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreReadOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 1000000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 50000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 89
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/9422-92B3-0639",
+      "skuId": "9422-92B3-0639",
+      "description": "Cloud Firestore TTL Deletes Europe 3 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreTtlDeleteOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 179
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "europe-west1",
+          "europe-west4",
+          "europe-north1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/57FA-46FB-A1E3",
+      "skuId": "57FA-46FB-A1E3",
+      "description": "Cloud Firestore Read Ops (with free tier) Belgium",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreReadOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 50000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 296
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/292D-9E5C-9971",
+      "skuId": "292D-9E5C-9971",
+      "description": "Cloud Firestore Entity Writes (with free tier) Belgium",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreEntityPutOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 20000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 889
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/9BCC-F447-5CA1",
+      "skuId": "9BCC-F447-5CA1",
+      "description": "Cloud Firestore Entity Deletes (with free tier) Belgium",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreEntityDeleteOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 20000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 98
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/9F6D-50E3-2F9F",
+      "skuId": "9F6D-50E3-2F9F",
+      "description": "Cloud Firestore Storage (with free tier) Belgium",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreStorage",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.mo",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 0.03333333333333333,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 148186499
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte month",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 2787004278374400.0
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/EE67-CF10-6229",
+      "skuId": "EE67-CF10-6229",
+      "description": "Cloud Firestore Entity Writes Belgium",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreEntityPutOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 889
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/E78C-B954-C0D4",
+      "skuId": "E78C-B954-C0D4",
+      "description": "Cloud Firestore Enterprise Storage Belgium (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "DatastoreOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.mo",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 0.03333333333333333,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 237098399
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte month",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 2787004278374400.0
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/8DF6-F08F-F58A",
+      "skuId": "8DF6-F08F-F58A",
+      "description": "Cloud Firestore Read Ops North America 5 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreReadOps",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 100000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 50000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 538
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "us-central1",
+          "us-central2",
+          "us-east1"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/F002-1652-8D70",
+      "skuId": "F002-1652-8D70",
+      "description": "Cloud Firestore Storage Nam7 (with free tier)",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreStorage",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.mo",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 0.03333333333333333,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 161657999
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte month",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 2787004278374400.0
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "PROJECT",
+            "aggregationInterval": "DAILY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "us-central1",
+          "us-central2",
+          "us-east4"
+        ]
+      }
+    },
+    {
+      "name": "services/EE2C-7FAC-5E08/skus/78C4-6FED-81A0",
+      "skuId": "78C4-6FED-81A0",
+      "description": "Cloud Firestore Storage nam7",
+      "category": {
+        "serviceDisplayName": "Cloud Firestore",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "FirestoreStorage",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.mo",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 161657999
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte month",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 2787004278374400.0
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "MULTI_REGIONAL",
+        "regions": [
+          "us-central1",
+          "us-central2",
+          "us-east4"
+        ]
+      }
+    }
+  ],
+  "152E-C115-5142": [
+    {
+      "name": "services/152E-C115-5142/skus/2DA5-55D3-E679",
+      "skuId": "2DA5-55D3-E679",
+      "description": "Requests",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 1000000,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 2000000,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 359
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "ACCOUNT",
+            "aggregationInterval": "MONTHLY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/4856-B847-F1EB",
+      "skuId": "4856-B847-F1EB",
+      "description": "Services CPU (Request-based billing)",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "asia-east1",
+        "asia-northeast1",
+        "asia-northeast2",
+        "europe-north1",
+        "europe-north2",
+        "europe-southwest1",
+        "europe-west1",
+        "europe-west4",
+        "europe-west8",
+        "europe-west9",
+        "me-west1",
+        "northamerica-south1",
+        "us-central1",
+        "us-east1",
+        "us-east4",
+        "us-east5",
+        "us-east7",
+        "us-south1",
+        "us-west1",
+        "us-west8",
+        "asia-south1",
+        "asia-southeast3",
+        "africa-south1",
+        "asia-southeast4"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 21554
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/02A2-9231-36A6",
+      "skuId": "02A2-9231-36A6",
+      "description": "Services Memory (Request-based billing)",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "asia-east1",
+        "asia-northeast1",
+        "asia-northeast2",
+        "europe-north1",
+        "europe-north2",
+        "europe-southwest1",
+        "europe-west1",
+        "europe-west4",
+        "europe-west8",
+        "europe-west9",
+        "me-west1",
+        "northamerica-south1",
+        "us-central1",
+        "us-east1",
+        "us-east4",
+        "us-east5",
+        "us-east7",
+        "us-south1",
+        "us-west1",
+        "us-west8",
+        "asia-south1",
+        "asia-southeast3",
+        "africa-south1",
+        "asia-southeast4"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 2245
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte second",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 1073741824
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/085C-A237-027A",
+      "skuId": "085C-A237-027A",
+      "description": "Services CPU Tier 2  (Request-based billing)",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "asia-east2",
+        "asia-northeast3",
+        "asia-south2",
+        "asia-southeast1",
+        "asia-southeast2",
+        "australia-southeast1",
+        "australia-southeast2",
+        "europe-central2",
+        "europe-west10",
+        "europe-west12",
+        "europe-west2",
+        "europe-west3",
+        "europe-west6",
+        "me-central1",
+        "me-central2",
+        "northamerica-northeast1",
+        "northamerica-northeast2",
+        "southamerica-east1",
+        "southamerica-west1",
+        "us-west2",
+        "us-west3",
+        "us-west4"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 30176
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/600C-3782-6708",
+      "skuId": "600C-3782-6708",
+      "description": "Services Memory Tier 2 (Request-based billing)",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "asia-east2",
+        "asia-northeast3",
+        "asia-south2",
+        "asia-southeast1",
+        "asia-southeast2",
+        "australia-southeast1",
+        "australia-southeast2",
+        "europe-central2",
+        "europe-west10",
+        "europe-west12",
+        "europe-west2",
+        "europe-west3",
+        "europe-west6",
+        "me-central1",
+        "me-central2",
+        "northamerica-northeast1",
+        "northamerica-northeast2",
+        "southamerica-east1",
+        "southamerica-west1",
+        "us-west2",
+        "us-west3",
+        "us-west4"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 3143
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte second",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 1073741824
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/4C19-DF1E-81AB",
+      "skuId": "4C19-DF1E-81AB",
+      "description": "Services CPU (Instance-based billing) in europe-west1",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 16165
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/A1D5-F449-FAFC",
+      "skuId": "A1D5-F449-FAFC",
+      "description": "Services Memory (Instance-based billing) in europe-west1",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 1796
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte second",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 1073741824
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/490F-75A9-E3F1",
+      "skuId": "490F-75A9-E3F1",
+      "description": "Services CPU (Instance-based billing) in in asia-northeast1",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "asia-northeast1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 16165
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "asia-northeast1"
+        ]
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/7EBB-8579-2C98",
+      "skuId": "7EBB-8579-2C98",
+      "description": "Services Min Instance CPU (Request-based billing)",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "asia-east1",
+        "asia-northeast1",
+        "asia-northeast2",
+        "europe-north1",
+        "europe-north2",
+        "europe-southwest1",
+        "europe-west1",
+        "europe-west4",
+        "europe-west8",
+        "europe-west9",
+        "me-west1",
+        "northamerica-south1",
+        "us-central1",
+        "us-east1",
+        "us-east4",
+        "us-east5",
+        "us-east7",
+        "us-south1",
+        "us-west1",
+        "us-west8",
+        "asia-south1",
+        "asia-southeast3",
+        "africa-south1",
+        "asia-southeast4"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 2245
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/17F8-A9EE-378E",
+      "skuId": "17F8-A9EE-378E",
+      "description": "Instances Memory in europe-west1",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 1733
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte second",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 1073741824
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/B7B3-9A34-8FF1",
+      "skuId": "B7B3-9A34-8FF1",
+      "description": "Instances CPU in europe-west1",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 242
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/B1AA-55C7-3911",
+      "skuId": "B1AA-55C7-3911",
+      "description": "Services CPU (Instance-based billing) in europe-west4",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west4"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 16165
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west4"
+        ]
+      }
+    },
+    {
+      "name": "services/152E-C115-5142/skus/72BD-0AE2-8A8F",
+      "skuId": "72BD-0AE2-8A8F",
+      "description": "Jobs CPU in europe-west1",
+      "category": {
+        "serviceDisplayName": "Cloud Run",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Compute",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-west1"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "s",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 16165
+                }
+              }
+            ],
+            "usageUnitDescription": "second",
+            "baseUnit": "s",
+            "baseUnitDescription": "second",
+            "baseUnitConversionFactor": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "REGIONAL",
+        "regions": [
+          "europe-west1"
+        ]
+      }
+    }
+  ],
+  "1F14-4801-0E16": [
+    {
+      "name": "services/1F14-4801-0E16/skus/A5D6-43A2-28A7",
+      "skuId": "A5D6-43A2-28A7",
+      "description": "Jobs",
+      "category": {
+        "serviceDisplayName": "Cloud Scheduler",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Scheduler",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "count",
+            "displayQuantity": 31,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 93,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 2897096
+                }
+              }
+            ],
+            "usageUnitDescription": "count",
+            "baseUnit": "count",
+            "baseUnitDescription": "count",
+            "baseUnitConversionFactor": 1
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "ACCOUNT",
+            "aggregationInterval": "MONTHLY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    }
+  ],
+  "149C-F9EC-3994": [
+    {
+      "name": "services/149C-F9EC-3994/skus/8502-299A-ABAF",
+      "skuId": "8502-299A-ABAF",
+      "description": "Artifact Registry Storage",
+      "category": {
+        "serviceDisplayName": "Artifact Registry",
+        "resourceFamily": "ApplicationServices",
+        "resourceGroup": "Storage",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "global"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy.mo",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 0
+                }
+              },
+              {
+                "startUsageAmount": 0.5,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 89809999
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte month",
+            "baseUnit": "By.s",
+            "baseUnitDescription": "byte second",
+            "baseUnitConversionFactor": 2787004278374400.0
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "ACCOUNT",
+            "aggregationInterval": "MONTHLY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google",
+      "geoTaxonomy": {
+        "type": "GLOBAL",
+        "regions": []
+      }
+    },
+    {
+      "name": "services/149C-F9EC-3994/skus/EC12-0EE6-29FB",
+      "skuId": "EC12-0EE6-29FB",
+      "description": "Artifact Registry Network Inter Region Egress Europe to Europe",
+      "category": {
+        "serviceDisplayName": "Artifact Registry",
+        "resourceFamily": "Network",
+        "resourceGroup": "InterregionEgress",
+        "usageType": "OnDemand"
+      },
+      "serviceRegions": [
+        "europe-central2",
+        "europe-north1",
+        "europe-southwest1",
+        "europe-west1",
+        "europe-west12",
+        "europe-west2",
+        "europe-west3",
+        "europe-west4",
+        "europe-west6",
+        "europe-west8",
+        "europe-west9"
+      ],
+      "pricingInfo": [
+        {
+          "summary": "",
+          "pricingExpression": {
+            "usageUnit": "GiBy",
+            "displayQuantity": 1,
+            "tieredRates": [
+              {
+                "startUsageAmount": 0,
+                "unitPrice": {
+                  "currencyCode": "EUR",
+                  "units": "0",
+                  "nanos": 17961999
+                }
+              }
+            ],
+            "usageUnitDescription": "gibibyte",
+            "baseUnit": "By",
+            "baseUnitDescription": "byte",
+            "baseUnitConversionFactor": 1073741824
+          },
+          "aggregationInfo": {
+            "aggregationLevel": "ACCOUNT",
+            "aggregationInterval": "MONTHLY",
+            "aggregationCount": 1
+          },
+          "currencyConversionRate": 0.8980999999998375,
+          "effectiveTime": "2026-11-29T08:00:00Z"
+        }
+      ],
+      "serviceProviderName": "Google"
+    }
+  ]
+}

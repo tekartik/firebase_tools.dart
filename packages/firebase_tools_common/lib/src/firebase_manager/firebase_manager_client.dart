@@ -19,6 +19,15 @@ class FirebaseRestException implements Exception {
   String toString() => 'FirebaseRestException($statusCode): $message';
 }
 
+/// True when [error] is a Google API answering that the service is not used
+/// by the project (a 403 whose message holds `SERVICE_DISABLED` or `has not
+/// been used in project`): the product is "not used", not a failure.
+bool isGoogleServiceDisabled(Object error) =>
+    error is FirebaseRestException &&
+    error.statusCode == 403 &&
+    (error.message.contains('SERVICE_DISABLED') ||
+        error.message.contains('has not been used in project'));
+
 /// A Firebase project (Firebase Management API).
 class FirebaseProjectInfo {
   /// Project id.
@@ -107,6 +116,9 @@ class FirebaseManagerClient {
 
   /// Cloud Monitoring API url.
   static const monitoringUrl = 'https://monitoring.googleapis.com/v3';
+
+  /// Firestore Admin API url (v1), the databases of a project.
+  static const firestoreUrl = 'https://firestore.googleapis.com/v1';
 
   /// Access token provider.
   final GoogleAccessTokenProvider tokenProvider;

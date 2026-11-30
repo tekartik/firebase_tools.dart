@@ -11,6 +11,20 @@ library;
 
 import 'src/firebase_manager/google_access_token.dart';
 
+export 'src/firebase_manager/artifact_registry_api.dart'
+    show
+        ArtifactRegistryRepositoryInfo,
+        FirebaseManagerClientArtifactRegistryExt,
+        firebaseCleanupPolicyRefusal,
+        firebaseCleanupPolicyPatchBody;
+export 'src/firebase_manager/cloud_billing_api.dart'
+    show
+        GoogleBillingInfo,
+        SkuTier,
+        SkuPrice,
+        UsagePriceKey,
+        FirebaseManagerClientCloudBillingExt,
+        pickSkuPrice;
 export 'src/firebase_manager/cloud_resource_manager_api.dart'
     show
         GoogleCloudProjectInfo,
@@ -19,6 +33,10 @@ export 'src/firebase_manager/cloud_resource_manager_api.dart'
         FirebaseManagerClientResourceManagerExt,
         googleCloudResourceManagerUrl,
         googleTokenInfoUrl;
+export 'src/firebase_manager/cloud_run_api.dart'
+    show CloudRunServiceUsage, FirebaseManagerClientCloudRunExt;
+export 'src/firebase_manager/cloud_scheduler_api.dart'
+    show CloudSchedulerJobInfo, FirebaseManagerClientCloudSchedulerExt;
 export 'src/firebase_manager/firebase_hosting_api.dart'
     show
         FirebaseHostingSiteInfo,
@@ -35,7 +53,11 @@ export 'src/firebase_manager/firebase_hosting_max_versions.dart'
         firebaseHostingProjectsMaxVersionsLog,
         firebaseHostingMaxVersionsSummary;
 export 'src/firebase_manager/firebase_manager_client.dart'
-    show FirebaseManagerClient, FirebaseProjectInfo, FirebaseRestException;
+    show
+        FirebaseManagerClient,
+        FirebaseProjectInfo,
+        FirebaseRestException,
+        isGoogleServiceDisabled;
 export 'src/firebase_manager/firebase_usage_api.dart'
     show
         FirebaseHostingSiteUsage,
@@ -46,5 +68,38 @@ export 'src/firebase_manager/firebase_usage_api.dart'
         firestoreStorageMetricTypes,
         firebaseDatabaseStorageMetricType,
         artifactRegistryStorageMetricType;
+export 'src/firebase_manager/firestore_usage_api.dart'
+    show
+        FirestoreDatabaseInfo,
+        FirestoreDatabaseUsage,
+        FirestoreDailyOps,
+        FirestoreUsage,
+        FirebaseManagerClientFirestoreUsageExt,
+        firestoreFreeDailyReads,
+        firestoreFreeDailyWrites,
+        firestoreFreeDailyDeletes,
+        firestoreFreeStorageBytes;
 export 'src/firebase_manager/google_access_token.dart'
     show GoogleAccessTokenProvider, GoogleAccessToken;
+export 'src/firebase_manager/usage_estimate.dart'
+    show
+        ProjectUsage,
+        EstimateLine,
+        ProjectEstimate,
+        AccountEstimate,
+        estimateProjectCost,
+        estimateAccounts,
+        usageProductFirestore,
+        usageProductCloudRun,
+        usageProductScheduler,
+        usageProductArtifactRegistry,
+        usageProductBilling,
+        cloudRunFreeMonthlyRequests,
+        cloudRunFreeMonthlyCpuSeconds,
+        cloudRunFreeMonthlyGibSeconds,
+        cloudRunFreeMonthlyInstanceCpuSeconds,
+        cloudRunFreeMonthlyInstanceGibSeconds,
+        cloudSchedulerFreeMonthlyJobDays,
+        artifactRegistryFreeGib;
+export 'src/firebase_manager/usage_time.dart'
+    show pacificMidnightAfter, pacificMonthStart, pacificDay;

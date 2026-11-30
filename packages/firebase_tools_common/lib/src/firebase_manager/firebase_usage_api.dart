@@ -141,7 +141,9 @@ const artifactRegistryStorageMetricType =
 
 /// Sum of the latest point of each series of a time series list (points are
 /// newest first, int64 or double values), null when no series.
-int? _sumLatest(Map<String, Object?> json) {
+///
+/// Shared by the readers of the usage extensions, not exported.
+int? sumLatestMetricValue(Map<String, Object?> json) {
   int? sum;
   for (var series in (json['timeSeries'] as List?) ?? const []) {
     var points = ((series as Map)['points'] as List?) ?? const [];
@@ -162,24 +164,35 @@ int? _sumLatest(Map<String, Object?> json) {
 
 /// Cloud Monitoring REST API (v3), the usage metrics of Firebase.
 extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
-  /// Time series of a metric type for a project, between [start] and now.
+  /// Time series of a metric type for a project, between [start] and [end]
+  /// (now by default).
   ///
   /// [alignmentPeriod] (`86400s`) and [perSeriesAligner] (`ALIGN_MAX`)
-  /// reduce the points returned to one per period when set.
+  /// reduce the points returned to one per period when set; Monitoring aligns
+  /// the buckets on [end]. [crossSeriesReducer] (`REDUCE_SUM`) merges the
+  /// series, one per [groupByFields] value when given (a label of the
+  /// resource of the metric: `resource.label.database_id` exists on the
+  /// `firestore.googleapis.com/Database` resource metrics, not on the
+  /// `document/*_count` ones of `firestore_instance`).
   Future<Map<String, Object?>> getMetricTimeSeries(
     String projectId,
     String metricType, {
     required DateTime start,
+    DateTime? end,
     String? alignmentPeriod,
     String? perSeriesAligner,
+    String? crossSeriesReducer,
+    List<String>? groupByFields,
   }) {
     var query = Uri(
       queryParameters: {
         'filter': 'metric.type = "$metricType"',
         'interval.startTime': start.toUtc().toIso8601String(),
-        'interval.endTime': DateTime.now().toUtc().toIso8601String(),
+        'interval.endTime': (end ?? DateTime.now()).toUtc().toIso8601String(),
         'aggregation.alignmentPeriod': ?alignmentPeriod,
         'aggregation.perSeriesAligner': ?perSeriesAligner,
+        'aggregation.crossSeriesReducer': ?crossSeriesReducer,
+        'aggregation.groupByFields': ?groupByFields,
       },
     ).query;
     return sendJson(
@@ -241,7 +254,7 @@ extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
     Future<int?> read(String metricType) async {
       reads++;
       try {
-        return _sumLatest(
+        return sumLatestMetricValue(
           await getMetricTimeSeries(
             projectId,
             metricType,
