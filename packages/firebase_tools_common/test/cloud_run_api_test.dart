@@ -220,12 +220,29 @@ void main() {
       var cService = list[2];
       expect(cService.cpuLimit, 1.0);
       expect(cService.memoryBytes, 2000000000);
-      expect(cService.requestBased, isTrue, reason: 'cpuIdle absent');
+      // `resources` set without `cpuIdle`: the REST answer omits a false
+      // proto3 bool, the CPU is always allocated.
+      expect(
+        cService.requestBased,
+        isFalse,
+        reason: 'resources without cpuIdle',
+      );
       var d = list[3];
-      // Cloud Run defaults: 1 vCPU, 512 MiB.
+      // Cloud Run defaults: 1 vCPU, 512 MiB, request based.
       expect(d.cpuLimit, 1.0);
       expect(d.memoryBytes, 512 * 1024 * 1024);
-      expect(d.requestBased, isTrue);
+      expect(d.requestBased, isTrue, reason: 'no resources');
+    });
+
+    test('a template without container is request based', () {
+      var service = CloudRunServiceUsage.fromServiceJson({
+        'name':
+            'projects/my-project/locations/europe-west1/services/my-service',
+        'template': <String, Object?>{},
+      });
+      expect(service.cpuLimit, 1.0);
+      expect(service.memoryBytes, 512 * 1024 * 1024);
+      expect(service.requestBased, isTrue);
     });
 
     test('month to date, grouped per service', () async {

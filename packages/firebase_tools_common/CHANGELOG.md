@@ -1,3 +1,15 @@
+## Unreleased
+
+- `firebase_manager.dart`: the usage of a project this month and its cost
+  estimate: `getFirestoreUsage` (per database and Pacific day),
+  `getCloudRunUsage`, `getCloudSchedulerJobs`,
+  `getArtifactRegistryRepositories` and `setFirebaseCleanupPolicy` (the
+  Firebase CLI's cleanup policy, `firebaseCleanupPolicyId`),
+  `getBillingInfo`, the Cloud Billing Catalog prices (`getCatalogSkus`,
+  `pickSkuPrice`), `estimateProjectCost` (`ProjectEstimate.isPartial`) and
+  `estimateAccounts` (the billing account free tiers taken off once,
+  `partialCount`).
+
 ## 0.1.9
 
 - `FirebaseEmulatorService.start` holds a machine wide lock (`GlobalLock`

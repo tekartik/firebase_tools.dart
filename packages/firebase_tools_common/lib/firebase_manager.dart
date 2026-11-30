@@ -15,6 +15,7 @@ export 'src/firebase_manager/artifact_registry_api.dart'
     show
         ArtifactRegistryRepositoryInfo,
         FirebaseManagerClientArtifactRegistryExt,
+        firebaseCleanupPolicyId,
         firebaseCleanupPolicyRefusal,
         firebaseCleanupPolicyPatchBody;
 export 'src/firebase_manager/cloud_billing_api.dart'

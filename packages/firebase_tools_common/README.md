@@ -324,6 +324,15 @@ projects at once (`limit: true` only lowers the unlimited or greater values,
 `getHostingUsage` the storage measured by Cloud Monitoring (a few times a
 day) per site.
 
+The usage of a project this month (Firestore, Cloud Run, Cloud Scheduler,
+Artifact Registry), the Cloud Billing Catalog prices and a cost estimate
+(`estimateProjectCost`, `estimateAccounts`) are extensions too, described in
+the package skill (`skills/tekartik-firebase-tools-common-manager`). The
+estimate is approximate: it leaves out gen 1 functions, Cloud Storage,
+Hosting, egress and discounts, and prices the Firestore backups and point in
+time recovery storage at the data storage price (an overstatement on a
+project with backups).
+
 ## Menus
 
 `menuFirebaseExplorerContent` declares the auth, firestore and storage

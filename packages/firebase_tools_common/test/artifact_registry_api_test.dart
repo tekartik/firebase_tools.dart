@@ -327,6 +327,23 @@ void main() {
     ArtifactRegistryRepositoryInfo info(Map<String, Object?> json) =>
         ArtifactRegistryRepositoryInfo.fromJson(json);
 
+    test('the policy id of the Firebase CLI', () {
+      expect(firebaseCleanupPolicyId, 'firebase-functions-cleanup');
+      var json = _repository(
+        'europe-west1',
+        'gcf-artifacts',
+        cleanupPolicies: {
+          firebaseCleanupPolicyId: _policy(firebaseCleanupPolicyId, '86400s'),
+        },
+      );
+      var repository = info(json);
+      expect(repository.cleanupPolicyIds, [firebaseCleanupPolicyId]);
+      expect(repository.firebaseCleanupDays, 1);
+      // The body sets that id.
+      var body = firebaseCleanupPolicyPatchBody(json, days: 2);
+      expect((body['cleanupPolicies'] as Map).keys, [firebaseCleanupPolicyId]);
+    });
+
     test('refusal: dry run with another policy', () {
       expect(
         firebaseCleanupPolicyRefusal(

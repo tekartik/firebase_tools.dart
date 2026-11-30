@@ -10,8 +10,12 @@ const _functionsRepositoryId = 'gcf-artifacts';
 
 /// Id of the cleanup policy the Firebase CLI sets (`firebase
 /// functions:artifacts:setpolicy`), `CLEANUP_POLICY_ID` in firebase-tools
-/// `lib/functions/artifacts.js`.
-const _firebaseCleanupPolicyId = 'firebase-functions-cleanup';
+/// `lib/functions/artifacts.js`: the one `setFirebaseCleanupPolicy` sets.
+/// A repository has that policy when its
+/// [ArtifactRegistryRepositoryInfo.cleanupPolicyIds] contains it (its
+/// [ArtifactRegistryRepositoryInfo.firebaseCleanupDays] can be null with an
+/// unreadable `olderThan`).
+const firebaseCleanupPolicyId = 'firebase-functions-cleanup';
 
 /// Label the Firebase CLI puts on a repository whose owner opted out of its
 /// cleanup policy (`OPT_OUT_LABEL_KEY`), removed when the policy is set.
@@ -94,7 +98,7 @@ class ArtifactRegistryRepositoryInfo {
     var policies =
         (json['cleanupPolicies'] as Map?)?.cast<String, Object?>() ??
         const <String, Object?>{};
-    var firebasePolicy = (policies[_firebaseCleanupPolicyId] as Map?)
+    var firebasePolicy = (policies[firebaseCleanupPolicyId] as Map?)
         ?.cast<String, Object?>();
     var olderThan =
         (firebasePolicy?['condition'] as Map?)?['olderThan'] as String?;
@@ -149,7 +153,7 @@ String? firebaseCleanupPolicyRefusal(
   ArtifactRegistryRepositoryInfo repository,
 ) {
   if (repository.cleanupPolicyDryRun &&
-      repository.cleanupPolicyIds.any((id) => id != _firebaseCleanupPolicyId)) {
+      repository.cleanupPolicyIds.any((id) => id != firebaseCleanupPolicyId)) {
     return 'Other cleanup policies are in dry run: setting this policy would '
         'start them. Change it in the console.';
   }
@@ -178,8 +182,8 @@ Map<String, Object?> firebaseCleanupPolicyPatchBody(
     'name': repositoryJson['name'],
     'cleanupPolicies': {
       ...?(repositoryJson['cleanupPolicies'] as Map?)?.cast<String, Object?>(),
-      _firebaseCleanupPolicyId: {
-        'id': _firebaseCleanupPolicyId,
+      firebaseCleanupPolicyId: {
+        'id': firebaseCleanupPolicyId,
         'condition': {
           'tagState': 'ANY',
           'olderThan': '${days * _secondsInDay}s',

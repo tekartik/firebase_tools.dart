@@ -567,6 +567,69 @@ void main() {
       expect(estimate.total, 0);
     });
 
+    test('isPartial: a priced product failed, a usage without price', () {
+      // Every product read and priced.
+      expect(
+        estimateProjectCost(_usage(), _prices(), now: _now)!.isPartial,
+        isFalse,
+      );
+      // A detail without price (the nam5 database), its line has an amount.
+      var estimate = estimateProjectCost(
+        _usage(),
+        _prices(firestoreNam5Storage: false),
+        now: _now,
+      )!;
+      expect(_line(estimate, usageProductFirestore).amount, isNotNull);
+      expect(estimate.isPartial, isTrue);
+      // A whole line without price.
+      expect(
+        estimateProjectCost(
+          _usage(),
+          _prices(artifactRegistry: false),
+          now: _now,
+        )!.isPartial,
+        isTrue,
+      );
+      // No price in the account currency at all.
+      expect(
+        estimateProjectCost(
+          _usage(),
+          _prices(currencyCode: 'USD'),
+          now: _now,
+        )!.isPartial,
+        isTrue,
+      );
+      // A product not used (null, no error) is not missing.
+      ProjectUsage usage(Map<String, String> errors) => ProjectUsage(
+        projectId: 'my-project',
+        readTime: _now,
+        billing: _billing(),
+        cloudRun: [],
+        errors: errors,
+      );
+      expect(
+        estimateProjectCost(usage({}), _prices(), now: _now)!.isPartial,
+        isFalse,
+      );
+      // Each priced product that failed: no line, partial.
+      for (var product in [
+        usageProductFirestore,
+        usageProductCloudRun,
+        usageProductScheduler,
+        usageProductArtifactRegistry,
+      ]) {
+        expect(
+          estimateProjectCost(
+            usage({product: 'PERMISSION_DENIED'}),
+            _prices(),
+            now: _now,
+          )!.isPartial,
+          isTrue,
+          reason: product,
+        );
+      }
+    });
+
     test('billing disabled or not readable', () {
       // Not readable (not a billing viewer).
       var usage = _usage();
@@ -798,6 +861,51 @@ void main() {
       expect(stale.staleCount, 1);
       expect(stale.gross, 0);
       expect(stale.total, 0);
+    });
+
+    test('the projects with a product not read or not priced', () {
+      var complete = estimated(project('my-project-a'));
+      // Cloud Run failed.
+      var failed = estimated(
+        ProjectUsage(
+          projectId: 'my-project-b',
+          readTime: _now,
+          billing: _billing(),
+          scheduler: _jobs(),
+          errors: {usageProductCloudRun: 'PERMISSION_DENIED'},
+        ),
+      );
+      // Artifact Registry without price.
+      var notPriced = (
+        project('my-project-c'),
+        estimateProjectCost(
+          project('my-project-c'),
+          _prices(artifactRegistry: false),
+        )!,
+      );
+      // Partial too but read in October: left out, not counted.
+      var stale = estimated(
+        ProjectUsage(
+          projectId: 'my-project-d',
+          readTime: DateTime.utc(2026, 10, 20),
+          billing: _billing(),
+          errors: {usageProductScheduler: 'PERMISSION_DENIED'},
+        ),
+      );
+      expect(complete.$2.isPartial, isFalse);
+      expect(failed.$2.isPartial, isTrue);
+      expect(notPriced.$2.isPartial, isTrue);
+      expect(stale.$2.isPartial, isTrue);
+      var account = estimateAccounts([
+        complete,
+        failed,
+        notPriced,
+        stale,
+      ], now: _now).single;
+      expect(account.projectCount, 3);
+      expect(account.staleCount, 1);
+      expect(account.partialCount, 2);
+      expect(estimateAccounts([complete], now: _now).single.partialCount, 0);
     });
 
     test('a free tier never takes off more than the usage', () {

@@ -14,7 +14,8 @@ description: >-
   estimateProjectCost, estimateAccounts with the billing account free tiers
   taken off once, isGoogleServiceDisabled), the Artifact Registry cleanup
   policy of the functions images (setFirebaseCleanupPolicy,
-  firebaseCleanupPolicyRefusal), and the access token providers (Firebase CLI
+  firebaseCleanupPolicyId, firebaseCleanupPolicyRefusal), and the access
+  token providers (Firebase CLI
   login, gcloud, application default credentials, a custom token).
 ---
 
@@ -101,7 +102,9 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
 * `getCloudRunUsage(projectId)`: the services of every location (gen 2
   Cloud Functions are services) with this month's `requests` and
   `billableSeconds`, `cpuSeconds` and `gibSeconds` (billable time x limit),
-  `requestBased` or instance based CPU. A service deleted this month but
+  `requestBased` or instance based CPU (request based only with `cpuIdle:
+  true` on the first container, or no `resources` at all: the Run v2 answer
+  leaves a false `cpuIdle` out). A service deleted this month but
   still billed comes last with `deleted: true`, its limits (`cpuLimit`,
   `memoryBytes`, so `cpuSeconds`, `gibSeconds`) unknown (`null`).
 * `getCloudSchedulerJobs(projectId)` reads the jobs of every location
@@ -139,7 +142,10 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   (billing not readable, disabled, account not readable). It is accrued to the
   usage's read time (each project in its own Pacific month and days so far),
   uses only the SKUs in the currency of the billing account, and a usage
-  without price gives an `amount` of `null`. It does **not** take off the free
+  without price gives an `amount` of `null`. `isPartial` is true when its
+  `total` leaves out part of the usage (a priced product in `errors`, or a
+  line or detail without amount): say so next to the amount
+  (`≈ €0.42 (partial)`). It does **not** take off the free
   tiers of the billing account (Cloud Run requests, vCPU and GiB seconds,
   Scheduler 93 job-days, Artifact Registry 0.5 GiB: `cloudRunFree...`,
   `cloudSchedulerFreeMonthlyJobDays`, `artifactRegistryFreeGib`), only the
@@ -148,16 +154,22 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   billing account and currency and takes the free tiers off **once per
   account** (`AccountEstimate.gross` before, `total` after, `projectCount`).
   Each estimate stays at its own read time; the ones of another Pacific month
-  than `now` are left out of the sums (`staleCount`). It covers the projects
+  than `now` are left out of the sums (`staleCount`); `partialCount` counts
+  the projects added whose estimate `isPartial`. It covers the projects
   given: the total of an account is complete only if every project of the
-  account is given and read this month.
+  account is given, read this month and not partial.
 * **The estimate is approximate**: the products it prices are Firestore,
   Cloud Run (gen 2 functions included), Cloud Scheduler (every job, paused
   ones too) and Artifact Registry; not gen 1 functions, Cloud Storage,
-  Hosting, egress or discounts. Present it as `≈` with what it leaves out.
+  Hosting, egress or discounts. The Firestore backups and point in time
+  recovery storage (in `storageBytes`) are priced at the data storage price,
+  an overstatement on a project with backups. Present it as `≈` with what it
+  leaves out.
 * `setFirebaseCleanupPolicy(repositoryName, days:)` sets the policy of
-  `firebase functions:artifacts:setpolicy` (`firebase-functions-cleanup`: the
-  images of any tag older than `days` days, 1 by default, are deleted) on a
+  `firebase functions:artifacts:setpolicy` (id `firebaseCleanupPolicyId`,
+  `firebase-functions-cleanup`, the images of any tag older than `days` days,
+  1 by default, are deleted; a repository has it when its `cleanupPolicyIds`
+  contains that id) on a
   `gcf-artifacts` repository (`projects/<p>/locations/<l>/repositories/gcf-artifacts`),
   keeping its other policies and its labels but the CLI's opt-out one. It is
   the only write of the usage api and **it deletes images for good: never call
@@ -360,7 +372,8 @@ Future<void> cleanFunctionsImages(
   var repositories =
       await client.getArtifactRegistryRepositories(projectId) ?? const [];
   for (var repository in repositories.where((r) => r.isFunctionsRepository)) {
-    if (repository.firebaseCleanupDays != null) {
+    // By its id: its days can be unreadable (null) with the policy set.
+    if (repository.cleanupPolicyIds.contains(firebaseCleanupPolicyId)) {
       continue; // Already has the policy.
     }
     var refusal = firebaseCleanupPolicyRefusal(repository);

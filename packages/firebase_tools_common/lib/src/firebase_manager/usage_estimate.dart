@@ -232,8 +232,13 @@ class ProjectEstimate {
   /// [estimateAccounts] takes the free tiers off.
   final Map<UsagePriceKey, _FreeTierUsage> _freeTierUsages;
 
+  /// True when a priced product failed to read (its key in
+  /// [ProjectUsage.errors]): it has no line.
+  final bool _productFailed;
+
   ProjectEstimate._(
-    this._freeTierUsages, {
+    this._freeTierUsages,
+    this._productFailed, {
     required this.currencyCode,
     required this.month,
     required this.lines,
@@ -241,6 +246,19 @@ class ProjectEstimate {
 
   /// The sum of the lines that have an amount.
   double get total => lines.fold(0.0, (sum, line) => sum + (line.amount ?? 0));
+
+  /// True when [total] leaves out part of the usage: a priced product
+  /// (Firestore, Cloud Run, Scheduler, Artifact Registry) failed to read (in
+  /// [ProjectUsage.errors]), or a line or a detail has no amount (no price
+  /// found). Show the total as partial then; a product not used is not
+  /// missing.
+  bool get isPartial =>
+      _productFailed ||
+      lines.any(
+        (line) =>
+            line.amount == null ||
+            line.details.any((detail) => detail.amount == null),
+      );
 
   @override
   String toString() => 'ProjectEstimate($month $total $currencyCode, $lines)';
@@ -266,6 +284,11 @@ class AccountEstimate {
   /// month (read before this month), in none of the sums.
   final int staleCount;
 
+  /// The number of projects of [projectCount] whose estimate is partial
+  /// ([ProjectEstimate.isPartial]: a product not read or not priced): their
+  /// part of [gross] and [total] is missing.
+  final int partialCount;
+
   /// The sum of the project totals ([ProjectEstimate.total]).
   final double gross;
 
@@ -283,11 +306,13 @@ class AccountEstimate {
     required this.gross,
     required this.total,
     this.staleCount = 0,
+    this.partialCount = 0,
   });
 
   @override
   String toString() =>
       'AccountEstimate($billingAccountName, $projectCount projects'
+      '${partialCount > 0 ? ' ($partialCount partial)' : ''}'
       '${staleCount > 0 ? ' ($staleCount left out)' : ''}, '
       '$total $currencyCode, $gross before)';
 }
@@ -352,11 +377,21 @@ ProjectEstimate? estimateProjectCost(
   }
   return ProjectEstimate._(
     freeTierUsages,
+    _pricedProducts.any(usage.errors.containsKey),
     currencyCode: currencyCode,
     month: month.prefix,
     lines: [for (var product in products) product.line],
   );
 }
+
+/// The products the estimate prices, the [ProjectUsage.errors] keys that make
+/// it partial ([ProjectEstimate.isPartial]).
+const _pricedProducts = [
+  usageProductFirestore,
+  usageProductCloudRun,
+  usageProductScheduler,
+  usageProductArtifactRegistry,
+];
 
 /// The estimates of [projects] (their usage and their
 /// [estimateProjectCost], each accrued to its own read time) added per
@@ -394,6 +429,9 @@ List<AccountEstimate> estimateAccounts(
       continue;
     }
     account.projectCount++;
+    if (estimate.isPartial) {
+      account.partialCount++;
+    }
     account.gross += estimate.total;
     estimate._freeTierUsages.forEach(account.add);
   }
@@ -410,6 +448,7 @@ List<AccountEstimate> estimateAccounts(
           currencyCode: key.$2,
           projectCount: account.projectCount,
           staleCount: account.staleCount,
+          partialCount: account.partialCount,
           gross: account.gross,
           // Rounding only could make it negative, the free parts are at most
           // the amounts they cover.
@@ -544,6 +583,7 @@ class _Product {
 class _AccountSum {
   var projectCount = 0;
   var staleCount = 0;
+  var partialCount = 0;
   var gross = 0.0;
   final _usage = <UsagePriceKey, double>{};
   final _amount = <UsagePriceKey, double>{};

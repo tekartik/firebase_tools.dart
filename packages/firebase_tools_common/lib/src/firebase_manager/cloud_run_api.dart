@@ -38,9 +38,14 @@ class CloudRunServiceUsage {
   /// a [deleted] service (unknown).
   final int? memoryBytes;
 
-  /// True when the CPU is allocated only while a request is processed
-  /// (`cpuIdle` not false on the first container), false for an instance
-  /// based (always allocated) CPU.
+  /// True when the CPU is allocated only while a request is processed, false
+  /// for an instance based (always allocated) CPU.
+  ///
+  /// Read on the first container: request based when its `resources` has
+  /// `cpuIdle: true`, or when it has no `resources` at all (the default);
+  /// `resources` without `cpuIdle` is instance based (the Run v2 doc: once
+  /// the resources are set, `cpuIdle` must be true to keep the default, and
+  /// the REST answer omits a false bool).
   final bool requestBased;
 
   /// Requests received this Pacific month to date.
@@ -99,7 +104,9 @@ class CloudRunServiceUsage {
       location: parts.length >= 4 ? parts[parts.length - 3] : '',
       cpuLimit: cpuLimit,
       memoryBytes: memoryBytes,
-      requestBased: firstResources?['cpuIdle'] != false,
+      // No resources: the default (request based); resources set: only an
+      // explicit `cpuIdle: true` (a false one is omitted from the answer).
+      requestBased: firstResources == null || firstResources['cpuIdle'] == true,
     );
   }
 
