@@ -51,6 +51,17 @@ export 'src/firebase_manager/cloud_run_api.dart'
     show CloudRunServiceUsage, FirebaseManagerClientCloudRunExt;
 export 'src/firebase_manager/cloud_scheduler_api.dart'
     show CloudSchedulerJobInfo, FirebaseManagerClientCloudSchedulerExt;
+export 'src/firebase_manager/cloud_storage_usage_api.dart'
+    show
+        CloudStorageBucketUsage,
+        CloudStorageLocationType,
+        CloudStorageOperationClass,
+        FirebaseManagerClientCloudStorageExt,
+        cloudStorageByteSecondsPerGibMonth,
+        cloudStorageLocationType,
+        cloudStorageOperationClass,
+        isFirebaseStorageBucket,
+        isGoogleManagedBucket;
 export 'src/firebase_manager/firebase_hosting_api.dart'
     show
         FirebaseHostingSiteInfo,
@@ -107,6 +118,7 @@ export 'src/firebase_manager/usage_estimate.dart'
         usageProductCloudRun,
         usageProductScheduler,
         usageProductArtifactRegistry,
+        usageProductCloudStorage,
         usageProductBilling,
         cloudRunFreeMonthlyRequests,
         cloudRunFreeMonthlyCpuSeconds,
@@ -114,6 +126,15 @@ export 'src/firebase_manager/usage_estimate.dart'
         cloudRunFreeMonthlyInstanceCpuSeconds,
         cloudRunFreeMonthlyInstanceGibSeconds,
         cloudSchedulerFreeMonthlyJobDays,
-        artifactRegistryFreeGib;
+        artifactRegistryFreeGib,
+        cloudStorageFreeMonthlyGibMonths,
+        cloudStorageFreeTierRegions,
+        cloudStorageFreeMonthlyClassAOperations,
+        cloudStorageFreeMonthlyClassBOperations,
+        cloudStorageFreeMonthlyDownloadGib,
+        firebaseAppspotBucketFreeGib,
+        firebaseAppspotBucketFreeDailyDownloadGib,
+        firebaseAppspotBucketFreeDailyUploads,
+        firebaseAppspotBucketFreeDailyDownloads;
 export 'src/firebase_manager/usage_time.dart'
     show pacificMidnightAfter, pacificMonthStart, pacificDay;

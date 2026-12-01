@@ -325,13 +325,17 @@ projects at once (`limit: true` only lowers the unlimited or greater values,
 day) per site.
 
 The usage of a project this month (Firestore, Cloud Run, Cloud Scheduler,
-Artifact Registry), the Cloud Billing Catalog prices and a cost estimate
-(`estimateProjectCost`, `estimateAccounts`) are extensions too, described in
-the package skill (`skills/tekartik-firebase-tools-common-manager`). The
-estimate is approximate: it leaves out gen 1 functions, Cloud Storage,
-Hosting, egress and discounts, and prices the Firestore backups and point in
-time recovery storage at the data storage price (an overstatement on a
-project with backups).
+Artifact Registry, Cloud Storage), the Cloud Billing Catalog prices and a
+cost estimate (`estimateProjectCost`, `estimateAccounts`) are extensions too,
+described in the package skill (`skills/tekartik-firebase-tools-common-manager`).
+The estimate is approximate: it leaves out gen 1 functions, Hosting, the
+egress of the other products and discounts, and prices the Firestore backups
+and point in time recovery storage at the data storage price (an
+overstatement on a project with backups). Cloud Storage: the data sent is
+priced as downloads to Europe and the Americas; the data sent by the Google
+managed buckets (functions sources, images, Cloud Build) is not priced. A
+bucket mounted by a Cloud Run service in its own region is taken as read
+inside Google: its data sent is not priced either.
 
 ### The amount billed (Cloud Billing export)
 

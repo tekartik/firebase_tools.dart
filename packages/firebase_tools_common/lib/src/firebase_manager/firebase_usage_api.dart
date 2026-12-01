@@ -139,6 +139,16 @@ const firebaseDatabaseStorageMetricType =
 const artifactRegistryStorageMetricType =
     'artifactregistry.googleapis.com/repository/size';
 
+/// The number of a point of a time series (an int64 or a double value), null
+/// when it holds none.
+///
+/// Shared by the readers of the usage extensions, not exported.
+num? metricPointNumber(Map point) {
+  var value = (point['value'] as Map?)?.cast<String, Object?>();
+  return num.tryParse(value?['int64Value']?.toString() ?? '') ??
+      (value?['doubleValue'] as num?);
+}
+
 /// Sum of the latest point of each series of a time series list (points are
 /// newest first, int64 or double values), null when no series.
 ///
@@ -150,11 +160,7 @@ int? sumLatestMetricValue(Map<String, Object?> json) {
     if (points.isEmpty) {
       continue;
     }
-    var value = ((points.first as Map)['value'] as Map?)
-        ?.cast<String, Object?>();
-    var number =
-        num.tryParse(value?['int64Value']?.toString() ?? '') ??
-        (value?['doubleValue'] as num?);
+    var number = metricPointNumber(points.first as Map);
     if (number != null) {
       sum = (sum ?? 0) + number.round();
     }
@@ -174,6 +180,9 @@ extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
   /// resource of the metric: `resource.label.database_id` exists on the
   /// `firestore.googleapis.com/Database` resource metrics, not on the
   /// `document/*_count` ones of `firestore_instance`).
+  ///
+  /// [pageToken] is the `nextPageToken` of the previous answer, to read the
+  /// next page of a long answer (many series, or many points).
   Future<Map<String, Object?>> getMetricTimeSeries(
     String projectId,
     String metricType, {
@@ -183,6 +192,7 @@ extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
     String? perSeriesAligner,
     String? crossSeriesReducer,
     List<String>? groupByFields,
+    String? pageToken,
   }) {
     var query = Uri(
       queryParameters: {
@@ -193,6 +203,7 @@ extension FirebaseManagerClientUsageExt on FirebaseManagerClient {
         'aggregation.perSeriesAligner': ?perSeriesAligner,
         'aggregation.crossSeriesReducer': ?crossSeriesReducer,
         'aggregation.groupByFields': ?groupByFields,
+        'pageToken': ?pageToken,
       },
     ).query;
     return sendJson(

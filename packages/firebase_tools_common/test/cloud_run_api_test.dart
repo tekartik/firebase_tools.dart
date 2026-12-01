@@ -12,6 +12,7 @@ Map<String, Object?> _service(
   Map<String, Object?>? limits,
   Object? cpuIdle,
   bool noResources = false,
+  List<Map<String, Object?>>? volumes,
 }) => {
   'name': 'projects/my-project/locations/$location/services/$name',
   'uid': '00000000-0000-0000-0000-000000000000',
@@ -37,6 +38,7 @@ Map<String, Object?> _service(
         ],
       },
     ],
+    'volumes': ?volumes,
     'executionEnvironment': 'EXECUTION_ENVIRONMENT_GEN2',
     'maxInstanceRequestConcurrency': 1,
   },
@@ -243,6 +245,46 @@ void main() {
       expect(service.cpuLimit, 1.0);
       expect(service.memoryBytes, 512 * 1024 * 1024);
       expect(service.requestBased, isTrue);
+    });
+
+    test('the buckets mounted as volumes', () async {
+      var c = client(
+        pages: [
+          [
+            _service(
+              'europe-west1',
+              'my-service-a',
+              volumes: [
+                {
+                  'name': 'data',
+                  'gcs': {'bucket': 'my-bucket', 'readOnly': true},
+                },
+                // Not a bucket.
+                {
+                  'name': 'secrets',
+                  'secret': {'secret': 'my-secret'},
+                },
+                {'name': 'cache', 'emptyDir': <String, Object?>{}},
+                {
+                  'name': 'exports',
+                  'gcs': {
+                    'bucket': 'my-other-bucket',
+                    'mountOptions': ['implicit-dirs'],
+                  },
+                },
+              ],
+            ),
+            _service('europe-west1', 'my-service-b'),
+          ],
+        ],
+        requests: {'europe-west1/my-service-a': 3},
+      );
+      var list = (await c.getCloudRunUsage('my-project', now: now))!;
+      // Kept with the usage of the month.
+      expect(list.first.requests, 3);
+      expect(list.first.mountedBuckets, ['my-bucket', 'my-other-bucket']);
+      expect(list.last.mountedBuckets, isEmpty);
+      expect(list.last.toJson().containsKey('mountedBuckets'), isFalse);
     });
 
     test('month to date, grouped per service', () async {
@@ -491,6 +533,25 @@ void main() {
       expect(back.cpuSeconds, 1.625);
       expect(back.gibSeconds, 3.25);
       expect(back.deleted, isFalse);
+      expect(back.mountedBuckets, isEmpty);
+    });
+
+    test('json round trip of the mounted buckets', () {
+      var usage = CloudRunServiceUsage(
+        name: 'my-service-a',
+        location: 'europe-west1',
+        cpuLimit: 1,
+        memoryBytes: 1 << 29,
+        mountedBuckets: ['my-bucket', 'my-other-bucket'],
+      );
+      var json = jsonDecode(jsonEncode(usage.toJson())) as Map<String, Object?>;
+      expect(json['mountedBuckets'], ['my-bucket', 'my-other-bucket']);
+      var back = CloudRunServiceUsage.fromJson(json);
+      expect(back.toJson(), usage.toJson());
+      expect(back.mountedBuckets, ['my-bucket', 'my-other-bucket']);
+      // A usage cached before the field: none.
+      var old = Map.of(json)..remove('mountedBuckets');
+      expect(CloudRunServiceUsage.fromJson(old).mountedBuckets, isEmpty);
     });
 
     test('json round trip of a deleted service', () {

@@ -23,6 +23,35 @@
   `pickSkuPrice`), `estimateProjectCost` (`ProjectEstimate.isPartial`) and
   `estimateAccounts` (the billing account free tiers taken off once,
   `partialCount`).
+- `firebase_manager.dart`: `getCloudStorageUsage` reads the usage of every
+  Cloud Storage bucket of a project this Pacific month (`CloudStorageBucketUsage`:
+  GiB months per storage class from the hourly means of `total_byte_seconds`,
+  class A and B operations by `cloudStorageOperationClass`, bytes sent, size;
+  a `StateError` when Cloud Monitoring is not enabled, as the Firestore and
+  Cloud Run readers), with `isGoogleManagedBucket` (`run-sources-` buckets
+  included) and `isFirebaseStorageBucket`; `getMetricTimeSeries` takes a
+  `pageToken`.
+- `firebase_manager.dart`: `CloudRunServiceUsage.mountedBuckets`, the
+  buckets a service mounts as volumes (`template.volumes[].gcs.bucket`;
+  empty in a json cached before it).
+- `firebase_manager.dart`: the estimate prices Cloud Storage
+  (`usageProductCloudStorage`, `ProjectUsage.cloudStorage`): one detail per
+  bucket, its storage per class and location, its operations at the prices
+  of its main class, its data sent as downloads (not the Google managed
+  buckets', nor a bucket's mounted by a Cloud Run service in its region;
+  the line says the part sent within Google; the legacy
+  `<project>.appspot.com` bucket at `Network Data
+  Transfer GAE/Firebase Storage`, its no-cost levels taken off:
+  `firebaseAppspotBucketFreeGib`, `firebaseAppspotBucketFreeDailyDownloadGib`,
+  `firebaseAppspotBucketFreeDailyUploads`,
+  `firebaseAppspotBucketFreeDailyDownloads`);
+  the Cloud Storage `UsagePriceKey`s (Catalog service `95FF-2EF5-5EA1`,
+  `SkuPrice.serviceRegions`, `cloudStorageLocationType`), the account free
+  tiers taken off once (`cloudStorageFreeMonthlyGibMonths` in
+  `cloudStorageFreeTierRegions` only, `cloudStorageFreeMonthlyClassAOperations`,
+  `cloudStorageFreeMonthlyClassBOperations`,
+  `cloudStorageFreeMonthlyDownloadGib`), and its billed rows counted in
+  `productTotals`, no longer in `otherServices`.
 
 ## 0.1.9
 

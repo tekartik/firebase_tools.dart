@@ -60,6 +60,12 @@ class CloudRunServiceUsage {
   /// [cpuLimit] and [memoryBytes] are null and [requestBased] is true.
   final bool deleted;
 
+  /// The Cloud Storage buckets the revision template mounts as volumes (the
+  /// `gcs.bucket` of its `volumes`), in the order of the template; empty when
+  /// none, for a [deleted] service (unknown) and for a usage cached before
+  /// this field.
+  final List<String> mountedBuckets;
+
   /// A service.
   CloudRunServiceUsage({
     required this.name,
@@ -70,18 +76,28 @@ class CloudRunServiceUsage {
     this.requests = 0,
     this.billableSeconds = 0,
     this.deleted = false,
-  });
+    List<String>? mountedBuckets,
+  }) : mountedBuckets = mountedBuckets ?? const [];
 
   /// From a Cloud Run v2 `services.list` item (its `name` is
   /// `projects/<p>/locations/<l>/services/<s>`, its limits are in
-  /// `template.containers`), the usage left at 0.
+  /// `template.containers`, its mounted buckets in `template.volumes`), the
+  /// usage left at 0.
   factory CloudRunServiceUsage.fromServiceJson(Map<String, Object?> json) {
     // projects/<p>/locations/<l>/services/<s>
     var parts = (json['name'] as String).split('/');
+    var template = (json['template'] as Map?)?.cast<String, Object?>();
     var containers = [
-      for (var item
-          in ((json['template'] as Map?)?['containers'] as List?) ?? const [])
+      for (var item in (template?['containers'] as List?) ?? const [])
         (item as Map).cast<String, Object?>(),
+    ];
+    // `volumes: [{name: ..., gcs: {bucket: ..., readOnly: ...}}]`, the other
+    // volume types (secret, emptyDir, nfs, cloudSqlInstance) have no `gcs`.
+    var mountedBuckets = [
+      for (var volume in (template?['volumes'] as List?) ?? const [])
+        if (((volume as Map?)?['gcs'] as Map?)?['bucket'] case String bucket
+            when bucket.isNotEmpty)
+          bucket,
     ];
     var cpuLimit = 0.0;
     var memoryBytes = 0;
@@ -107,10 +123,12 @@ class CloudRunServiceUsage {
       // No resources: the default (request based); resources set: only an
       // explicit `cpuIdle: true` (a false one is omitted from the answer).
       requestBased: firstResources == null || firstResources['cpuIdle'] == true,
+      mountedBuckets: mountedBuckets,
     );
   }
 
-  /// From [toJson].
+  /// From [toJson]; a json without `mountedBuckets` (cached before it) has
+  /// none.
   factory CloudRunServiceUsage.fromJson(Map<String, Object?> json) =>
       CloudRunServiceUsage(
         name: json['name'] as String,
@@ -121,9 +139,14 @@ class CloudRunServiceUsage {
         requests: (json['requests'] as num?)?.toInt() ?? 0,
         billableSeconds: (json['billableSeconds'] as num?)?.toDouble() ?? 0,
         deleted: json['deleted'] as bool? ?? false,
+        mountedBuckets: [
+          for (var bucket in (json['mountedBuckets'] as List?) ?? const [])
+            bucket as String,
+        ],
       );
 
-  /// Json form read back by [CloudRunServiceUsage.fromJson].
+  /// Json form read back by [CloudRunServiceUsage.fromJson], `mountedBuckets`
+  /// left out when empty.
   Map<String, Object?> toJson() => {
     'name': name,
     'location': location,
@@ -133,6 +156,7 @@ class CloudRunServiceUsage {
     'requests': requests,
     'billableSeconds': billableSeconds,
     'deleted': deleted,
+    if (mountedBuckets.isNotEmpty) 'mountedBuckets': mountedBuckets,
   };
 
   /// vCPU-seconds of the month to date: [cpuLimit] x [billableSeconds], null
@@ -159,6 +183,7 @@ class CloudRunServiceUsage {
         requestBased: requestBased,
         requests: requests,
         billableSeconds: billableSeconds,
+        mountedBuckets: mountedBuckets,
       );
 
   @override
@@ -166,7 +191,8 @@ class CloudRunServiceUsage {
       '$location/$name${deleted ? ' (deleted)' : ''} cpu $cpuLimit, '
       '$memoryBytes bytes, '
       '${requestBased ? 'request' : 'instance'} based, $requests requests, '
-      '${billableSeconds}s';
+      '${billableSeconds}s'
+      '${mountedBuckets.isEmpty ? '' : ', mounts ${mountedBuckets.join(', ')}'}';
 }
 
 /// vCPUs of a Cloud Run quantity (`1`, `0.5`, `1000m`), null when not
@@ -218,10 +244,7 @@ Map<String, num> _sumPerService(Map<String, Object?> json) {
     }
     var key = '${labels?['location'] ?? ''}/$service';
     for (var point in (map['points'] as List?) ?? const []) {
-      var value = ((point as Map)['value'] as Map?)?.cast<String, Object?>();
-      var number =
-          num.tryParse(value?['int64Value']?.toString() ?? '') ??
-          (value?['doubleValue'] as num?);
+      var number = metricPointNumber(point as Map);
       if (number != null) {
         sums[key] = (sums[key] ?? 0) + number;
       }
@@ -234,7 +257,8 @@ Map<String, num> _sumPerService(Map<String, Object?> json) {
 /// Monitoring).
 extension FirebaseManagerClientCloudRunExt on FirebaseManagerClient {
   /// The Cloud Run services of [projectId] (every location, gen 2 Cloud
-  /// Functions included) with their limits and the usage of the Pacific
+  /// Functions included) with their limits, the buckets they mount
+  /// ([CloudRunServiceUsage.mountedBuckets]) and the usage of the Pacific
   /// month to [now] (UTC, now by default): requests and billable instance
   /// time (the `request_count` and `container/billable_instance_time`
   /// metrics, summed per service and location).

@@ -1,3 +1,4 @@
+import 'cloud_storage_usage_api.dart';
 import 'firebase_manager_client.dart';
 
 /// Cloud Billing API url (v1): the billing of the projects, the billing
@@ -9,6 +10,31 @@ const _firestoreServiceId = 'EE2C-7FAC-5E08';
 const _cloudRunServiceId = '152E-C115-5142';
 const _cloudSchedulerServiceId = '1F14-4801-0E16';
 const _artifactRegistryServiceId = '149C-F9EC-3994';
+const _cloudStorageServiceId = '95FF-2EF5-5EA1';
+
+/// The Catalog service region of the multi-region bucket locations (the
+/// others are their own: `europe-west6`, `eur4`).
+const _cloudStorageMultiRegionSkuRegions = {
+  'eu': 'europe',
+  'us': 'us',
+  'asia': 'asia',
+};
+
+/// The location type of a Cloud Storage storage SKU from its description:
+/// `Standard Storage Netherlands Dual-region` and `Standard Storage
+/// Finland/Netherlands Dual-region` are dual-region ones, `Standard Storage
+/// Europe Multi-region` a multi-region one, `Standard Storage Netherlands` a
+/// single region one.
+CloudStorageLocationType _cloudStorageSkuLocationType(String description) {
+  var text = description.toLowerCase();
+  if (text.contains('dual-region')) {
+    return CloudStorageLocationType.dualRegion;
+  }
+  if (text.contains('multi-region')) {
+    return CloudStorageLocationType.multiRegion;
+  }
+  return CloudStorageLocationType.region;
+}
 
 /// Region of the SKUs priced the same everywhere.
 const _globalRegion = 'global';
@@ -134,6 +160,16 @@ class SkuPrice {
   /// tier 1 regions for the Cloud Run request based ones).
   final List<String> regions;
 
+  /// The service regions of the SKU, as the Catalog lists them
+  /// (`serviceRegions`): `[europe-west6]` for Zurich, `[europe]` for a
+  /// Europe multi-region SKU whose [regions] are the European regions,
+  /// `[eur4]` for a predefined dual-region, `[global]`. The Cloud Storage
+  /// storage SKUs are picked on them.
+  ///
+  /// Empty when not known (a price cached before it was kept): such a price
+  /// is never picked for the Cloud Storage storage.
+  final List<String> serviceRegions;
+
   /// The price tiers, by increasing [SkuTier.startAmount] (the first starts
   /// at 0). The amounts are per Catalog aggregation period: per project and
   /// day for Firestore, per billing account and month for the others.
@@ -147,13 +183,15 @@ class SkuPrice {
     required this.usageUnit,
     this.currencyCode,
     this.regions = const [],
+    this.serviceRegions = const [],
     this.tiers = const [],
   });
 
   /// From a Catalog `services.skus.list` item (its `name`,
   /// `services/<s>/skus/<id>`, `pricingInfo`, `serviceRegions`,
   /// `geoTaxonomy`; the last `pricingInfo` is the current one) or from
-  /// [toJson].
+  /// [toJson] (a json without `serviceRegions`, cached before they were kept,
+  /// gives empty [serviceRegions]).
   factory SkuPrice.fromJson(Map<String, Object?> json) {
     var tiers = json['tiers'];
     if (tiers is List) {
@@ -165,6 +203,8 @@ class SkuPrice {
         usageUnit: json['usageUnit'] as String? ?? '',
         currencyCode: json['currencyCode'] as String?,
         regions: (json['regions'] as List?)?.cast<String>() ?? const [],
+        serviceRegions:
+            (json['serviceRegions'] as List?)?.cast<String>() ?? const [],
         tiers: [
           for (var tier in tiers)
             SkuTier.fromJson((tier as Map).cast<String, Object?>()),
@@ -196,6 +236,7 @@ class SkuPrice {
           : ((rates.first as Map)['unitPrice'] as Map?)?['currencyCode']
                 as String?,
       regions: geoRegions.isNotEmpty ? geoRegions : serviceRegions,
+      serviceRegions: serviceRegions,
       tiers: [
         for (var rate in rates)
           SkuTier.fromJson((rate as Map).cast<String, Object?>()),
@@ -211,6 +252,7 @@ class SkuPrice {
     'usageUnit': usageUnit,
     'currencyCode': ?currencyCode,
     'regions': regions,
+    'serviceRegions': serviceRegions,
     'tiers': [for (var tier in tiers) tier.toJson()],
   };
 
@@ -339,6 +381,126 @@ enum UsagePriceKey {
     _artifactRegistryServiceId,
     'GiBy.mo',
     r'^Artifact Registry Storage$',
+  ),
+
+  /// Cloud Storage Standard storage, per GiB month, by bucket location:
+  /// `Standard Storage Zurich` (`europe-west6`), `Standard Storage US
+  /// Regional` (`us-central1`, `us-east1`, `us-west1`), `Standard Storage
+  /// Europe Multi-region` (`eu`), `Standard Storage Finland/Netherlands
+  /// Dual-region` (`eur4`); never an `Autoclass` or `(Early Delete)` twin.
+  cloudStorageStandardStorage(
+    _cloudStorageServiceId,
+    'GiBy.mo',
+    r'^Standard Storage (?!.*\(Early Delete\))',
+  ),
+
+  /// Cloud Storage Nearline storage, per GiB month, by bucket location
+  /// (`Nearline Storage Zurich`), as [cloudStorageStandardStorage].
+  cloudStorageNearlineStorage(
+    _cloudStorageServiceId,
+    'GiBy.mo',
+    r'^Nearline Storage (?!.*\(Early Delete\))',
+  ),
+
+  /// Cloud Storage Coldline storage, per GiB month, by bucket location
+  /// (`Coldline Storage Zurich`), as [cloudStorageStandardStorage].
+  cloudStorageColdlineStorage(
+    _cloudStorageServiceId,
+    'GiBy.mo',
+    r'^Coldline Storage (?!.*\(Early Delete\))',
+  ),
+
+  /// Cloud Storage Archive storage, per GiB month, by bucket location
+  /// (`Archive Storage Zurich`), as [cloudStorageStandardStorage].
+  cloudStorageArchiveStorage(
+    _cloudStorageServiceId,
+    'GiBy.mo',
+    r'^Archive Storage (?!.*\(Early Delete\))',
+  ),
+
+  /// Cloud Storage class A operations of a Standard bucket, per operation:
+  /// `Regional Standard Class A Operations` for a single region bucket (5000
+  /// free per account and month), `Multi-Region ...` for `eu`, `us` and
+  /// `asia`, `Dual-Region ...` for a dual-region (global SKUs).
+  cloudStorageStandardClassA(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Standard Class A Operations$',
+  ),
+
+  /// Cloud Storage class B operations of a Standard bucket, per operation:
+  /// `Regional Standard Class B Operations` (50000 free per account and
+  /// month) or its `Multi-Region` or `Dual-Region` twin, by location type.
+  cloudStorageStandardClassB(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Standard Class B Operations$',
+  ),
+
+  /// Cloud Storage class A operations of a Nearline bucket, per operation:
+  /// `Regional Nearline Class A Operations` or its `Multi-Region` or
+  /// `Dual-Region` twin, by location type.
+  cloudStorageNearlineClassA(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Nearline Class A Operations$',
+  ),
+
+  /// Cloud Storage class B operations of a Nearline bucket, per operation,
+  /// as [cloudStorageNearlineClassA].
+  cloudStorageNearlineClassB(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Nearline Class B Operations$',
+  ),
+
+  /// Cloud Storage class A operations of a Coldline bucket, per operation,
+  /// as [cloudStorageNearlineClassA].
+  cloudStorageColdlineClassA(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Coldline Class A Operations$',
+  ),
+
+  /// Cloud Storage class B operations of a Coldline bucket, per operation,
+  /// as [cloudStorageNearlineClassA].
+  cloudStorageColdlineClassB(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Coldline Class B Operations$',
+  ),
+
+  /// Cloud Storage class A operations of an Archive bucket, per operation,
+  /// as [cloudStorageNearlineClassA].
+  cloudStorageArchiveClassA(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Archive Class A Operations$',
+  ),
+
+  /// Cloud Storage class B operations of an Archive bucket, per operation,
+  /// as [cloudStorageNearlineClassA].
+  cloudStorageArchiveClassB(
+    _cloudStorageServiceId,
+    'count',
+    r'^(Regional|Multi-Region|Dual-Region) Archive Class B Operations$',
+  ),
+
+  /// Cloud Storage data sent, per GiB: `Download Worldwide Destinations
+  /// (excluding Asia & Australia)` (global, 100 GiB free per account and
+  /// month), the destination being unknown.
+  cloudStorageDownload(
+    _cloudStorageServiceId,
+    'GiBy',
+    r'^Download Worldwide Destinations \(excluding Asia & Australia\)$',
+  ),
+
+  /// Cloud Storage data sent by the legacy `<project>.appspot.com` Firebase
+  /// bucket, per GiB: `Network Data Transfer GAE/Firebase Storage` (global).
+  cloudStorageFirebaseDownload(
+    _cloudStorageServiceId,
+    'GiBy',
+    r'^Network Data Transfer GAE/Firebase Storage$',
   );
 
   /// Catalog service id of the SKU, the one [getCatalogSkus] reads.
@@ -354,6 +516,15 @@ enum UsagePriceKey {
 
   /// True for the Firestore keys, priced by database location.
   bool get _isFirestore => serviceId == _firestoreServiceId;
+
+  /// True for the Cloud Storage storage keys, priced by bucket location.
+  bool get _isCloudStorageStorage =>
+      serviceId == _cloudStorageServiceId && usageUnit == 'GiBy.mo';
+
+  /// True for the Cloud Storage operation keys, priced by bucket location
+  /// type.
+  bool get _isCloudStorageOperations =>
+      serviceId == _cloudStorageServiceId && usageUnit == 'count';
 
   /// [_descriptionPattern] compiled once.
   RegExp get _descriptionRegExp => _descriptionRegExps[index];
@@ -384,7 +555,9 @@ String _firestoreLabel(String description, UsagePriceKey key) => description
 ///
 /// [region] is the location of what is priced: a Cloud Run service, a
 /// Scheduler job or an Artifact Registry repository region (`europe-west1`),
-/// or the Firestore database location id (`eur3`, `nam5`, `europe-west1`).
+/// the Firestore database location id (`eur3`, `nam5`, `europe-west1`), or
+/// the Cloud Storage bucket location ([CloudStorageBucketUsage.location]:
+/// `europe-west6`, `eu`, `eur4`).
 ///
 /// A SKU is picked on its service, its unit and its description (see each
 /// [UsagePriceKey]), then:
@@ -393,14 +566,27 @@ String _firestoreLabel(String description, UsagePriceKey key) => description
 ///   regions; for a regional location, the SKU of that single region
 ///   (`europe-west1` is "Belgium", not "Europe 3"); the `(with free tier)`
 ///   SKU preferred (same paid price as its twin).
-/// - The others: a SKU of [region] (the Cloud Run tier 1 or tier 2 one),
-///   else a `global` one.
+/// - Cloud Storage storage: the SKU whose [SkuPrice.serviceRegions] holds the
+///   bucket location (`eu`, `us`, `asia` are the SKU regions `europe`, `us`,
+///   `asia`) and whose description is of its [cloudStorageLocationType]: a
+///   `Multi-region` one for `eu`, a `Dual-region` one for `eur4`, neither
+///   for a single region (`europe-west4` is "Netherlands", never its
+///   "Netherlands Dual-region" twin of the same service region); never on
+///   [SkuPrice.regions], whose taxonomy of a multi-region lists single
+///   regions too.
+/// - Cloud Storage operations: the `Regional`, `Multi-Region` or
+///   `Dual-Region` SKU, by the [cloudStorageLocationType] of the bucket.
+/// - The others (the Cloud Storage data sent included): a SKU of [region]
+///   (the Cloud Run tier 1 or tier 2 one), else a `global` one.
 SkuPrice? pickSkuPrice(
   List<SkuPrice> skus,
   UsagePriceKey key, {
   required String region,
 }) {
   var candidates = skus.where(key._matches);
+  if (key._isCloudStorageStorage || key._isCloudStorageOperations) {
+    return _pickCloudStorageSku(candidates, key, region);
+  }
   if (key._isFirestore) {
     var label = _firestoreMultiRegionLabels[region]?.toLowerCase();
     var located = candidates.where(
@@ -416,6 +602,38 @@ SkuPrice? pickSkuPrice(
       candidates
           .where((sku) => sku.regions.contains(_globalRegion))
           .firstOrNull;
+}
+
+/// The SKU of [candidates] (matching [key], a Cloud Storage storage or
+/// operation key) for a bucket in [location], null when none or when the
+/// location is empty (see [pickSkuPrice]).
+SkuPrice? _pickCloudStorageSku(
+  Iterable<SkuPrice> candidates,
+  UsagePriceKey key,
+  String location,
+) {
+  var type = cloudStorageLocationType(location);
+  if (type == null) {
+    return null;
+  }
+  if (key._isCloudStorageStorage) {
+    var skuRegion = _cloudStorageMultiRegionSkuRegions[location] ?? location;
+    return candidates
+        .where(
+          (sku) =>
+              sku.serviceRegions.contains(skuRegion) &&
+              _cloudStorageSkuLocationType(sku.description) == type,
+        )
+        .firstOrNull;
+  }
+  var prefix = switch (type) {
+    CloudStorageLocationType.region => 'Regional ',
+    CloudStorageLocationType.dualRegion => 'Dual-Region ',
+    CloudStorageLocationType.multiRegion => 'Multi-Region ',
+  };
+  return candidates
+      .where((sku) => sku.description.startsWith(prefix))
+      .firstOrNull;
 }
 
 /// Billing information and Catalog prices (Cloud Billing API).

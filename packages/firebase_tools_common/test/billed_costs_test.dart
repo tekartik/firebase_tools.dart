@@ -86,11 +86,13 @@ void main() {
         usageProductCloudRun,
         usageProductScheduler,
         usageProductArtifactRegistry,
+        usageProductCloudStorage,
       });
       expect(totals[usageProductFirestore], closeTo(1.25, 1e-9));
       expect(totals[usageProductCloudRun], 2);
       expect(totals[usageProductScheduler], closeTo(0.3, 1e-9));
       expect(totals[usageProductArtifactRegistry], closeTo(0.04, 1e-9));
+      expect(totals[usageProductCloudStorage], 7);
       expect(costs.productTotals('b'), {usageProductCloudRun: 20});
       expect(costs.productTotals('missing'), isEmpty);
     });
@@ -232,12 +234,33 @@ void main() {
         _row(null, 'X', 200, description: 'Support'),
       ]);
       var others = costs.otherServices('a');
-      expect(others.map((e) => e.serviceDescription), [
-        'BigQuery',
-        'Cloud Storage',
-      ]);
-      expect(others.map((e) => e.net), [5, 3]);
+      // Cloud Storage is an estimated product: not in the others.
+      expect(others.map((e) => e.serviceDescription), ['BigQuery']);
+      expect(others.map((e) => e.net), [5]);
       expect(costs.otherServices('missing'), isEmpty);
+    });
+
+    test('a Cloud Storage row is the cloudStorage product', () {
+      var costs = _costs([
+        _row(
+          'a',
+          _storageId,
+          0.4,
+          credits: -0.1,
+          description: 'Cloud Storage',
+          resourceName: 'my-project.appspot.com',
+        ),
+        _row('a', _storageId, 0.2, description: 'Cloud Storage'),
+        _row('a', 'X', 5, description: 'BigQuery'),
+      ]);
+      expect(costs.productTotals('a'), {
+        usageProductCloudStorage: closeTo(0.5, 1e-9),
+      });
+      expect(
+        costs.otherServices('a').map((e) => e.serviceDescription),
+        isNot(contains('Cloud Storage')),
+      );
+      expect(costs.projectTotal('a'), closeTo(5.5, 1e-9));
     });
 
     test('accountTotals puts rows without project in other', () {

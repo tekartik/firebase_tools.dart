@@ -4,8 +4,11 @@ import 'artifact_registry_api.dart';
 import 'cloud_billing_api.dart';
 import 'cloud_run_api.dart';
 import 'cloud_scheduler_api.dart';
+import 'cloud_storage_usage_api.dart';
 import 'firestore_usage_api.dart';
 import 'usage_time.dart';
+
+part 'cloud_storage_estimate.dart';
 
 /// Firestore: the [EstimateLine.product] of its line and its
 /// [ProjectUsage.errors] key.
@@ -22,6 +25,11 @@ const usageProductScheduler = 'scheduler';
 /// Artifact Registry: the [EstimateLine.product] of its line and its
 /// [ProjectUsage.errors] key.
 const usageProductArtifactRegistry = 'artifactRegistry';
+
+/// Cloud Storage (every bucket of the project, the Firebase Storage one
+/// included; displayed `Cloud Storage`): the [EstimateLine.product] of its
+/// line and its [ProjectUsage.errors] key.
+const usageProductCloudStorage = 'cloudStorage';
 
 /// The [ProjectUsage.errors] key of a billing read that failed (not a
 /// product: no [EstimateLine]).
@@ -65,7 +73,36 @@ const _accountFreeTiers = {
   UsagePriceKey.runMemoryInstanceBased: cloudRunFreeMonthlyInstanceGibSeconds,
   UsagePriceKey.schedulerJobDays: cloudSchedulerFreeMonthlyJobDays,
   UsagePriceKey.artifactRegistryStorage: artifactRegistryFreeGib,
+  UsagePriceKey.cloudStorageStandardStorage: cloudStorageFreeMonthlyGibMonths,
+  UsagePriceKey.cloudStorageStandardClassA:
+      cloudStorageFreeMonthlyClassAOperations,
+  UsagePriceKey.cloudStorageStandardClassB:
+      cloudStorageFreeMonthlyClassBOperations,
+  UsagePriceKey.cloudStorageDownload: cloudStorageFreeMonthlyDownloadGib,
 };
+
+/// The account free tiers that cover the usage of some locations only, by
+/// key (a key absent covers every location): a part priced in another
+/// location stays out of the free tier sums of [estimateAccounts].
+final _accountFreeTierLocations = <UsagePriceKey, bool Function(String)>{
+  // The tier of `Standard Storage US Regional`.
+  UsagePriceKey.cloudStorageStandardStorage:
+      cloudStorageFreeTierRegions.contains,
+  // The tiers of `Regional Standard Class A/B Operations`: the single
+  // region buckets, any region, not the multi-region and dual-region ones.
+  UsagePriceKey.cloudStorageStandardClassA: _isCloudStorageRegion,
+  UsagePriceKey.cloudStorageStandardClassB: _isCloudStorageRegion,
+};
+
+/// True when [key] has an account free tier that covers a part priced in
+/// [region] (null: no region, no free tier limited to some regions).
+bool _inAccountFreeTier(UsagePriceKey key, String? region) {
+  if (!_accountFreeTiers.containsKey(key)) {
+    return false;
+  }
+  var covers = _accountFreeTierLocations[key];
+  return covers == null || (region != null && covers(region));
+}
 
 const _defaultDatabaseId = '(default)';
 const _bytesPerGib = 1 << 30;
@@ -101,10 +138,15 @@ class ProjectUsage {
   /// Artifact Registry repositories, null when not used or failed.
   final List<ArtifactRegistryRepositoryInfo>? artifactRegistry;
 
+  /// Cloud Storage buckets
+  /// ([FirebaseManagerClientCloudStorageExt.getCloudStorageUsage]), null when
+  /// not read or failed; empty when no bucket was used (no line).
+  final List<CloudStorageBucketUsage>? cloudStorage;
+
   /// The message of each product that failed, by product
   /// ([usageProductFirestore], [usageProductCloudRun],
   /// [usageProductScheduler], [usageProductArtifactRegistry],
-  /// [usageProductBilling]).
+  /// [usageProductCloudStorage], [usageProductBilling]).
   final Map<String, String> errors;
 
   /// The usage of a project, [readTime] kept in UTC.
@@ -116,6 +158,7 @@ class ProjectUsage {
     this.cloudRun,
     this.scheduler,
     this.artifactRegistry,
+    this.cloudStorage,
     this.errors = const {},
   }) : readTime = readTime.toUtc();
 
@@ -146,6 +189,7 @@ class ProjectUsage {
         'artifactRegistry',
         ArtifactRegistryRepositoryInfo.fromJson,
       ),
+      cloudStorage: list('cloudStorage', CloudStorageBucketUsage.fromJson),
       errors: {...?(json['errors'] as Map?)?.cast<String, String>()},
     );
   }
@@ -165,6 +209,8 @@ class ProjectUsage {
       'artifactRegistry': [
         for (var repository in repositories) repository.toJson(),
       ],
+    if (cloudStorage case var buckets?)
+      'cloudStorage': [for (var bucket in buckets) bucket.toJson()],
     if (errors.isNotEmpty) 'errors': errors,
   };
 
@@ -176,13 +222,14 @@ class ProjectUsage {
 /// items ([details]).
 class EstimateLine {
   /// The product: [usageProductFirestore], [usageProductCloudRun],
-  /// [usageProductScheduler] or [usageProductArtifactRegistry].
+  /// [usageProductScheduler], [usageProductArtifactRegistry] or
+  /// [usageProductCloudStorage].
   final String product;
 
   /// The item of a detail line, null for a product line: the database id
   /// (`(default)`) for Firestore, `<location>/<name>` for a Cloud Run
   /// service or a Scheduler job, `<location>/<id>` for an Artifact Registry
-  /// repository.
+  /// repository, `<location>/<bucket>` for a Cloud Storage bucket.
   final String? item;
 
   /// The amount accrued to date, in [ProjectEstimate.currencyCode]; null
@@ -195,8 +242,9 @@ class EstimateLine {
   /// What was priced, as text: the usage, and the free part taken off.
   final String usage;
 
-  /// The items of a product line (the databases, services, jobs or
-  /// repositories, in the order of the usage read), empty for a detail.
+  /// The items of a product line (the databases, services, jobs,
+  /// repositories or buckets, in the order of the usage read), empty for a
+  /// detail.
   final List<EstimateLine> details;
 
   /// A line.
@@ -224,7 +272,7 @@ class ProjectEstimate {
   final String month;
 
   /// One line per product read, in the order Firestore, Cloud Run,
-  /// Scheduler, Artifact Registry.
+  /// Scheduler, Artifact Registry, Cloud Storage.
   final List<EstimateLine> lines;
 
   /// The usage and the amount priced per account free tier key (only the
@@ -248,7 +296,8 @@ class ProjectEstimate {
   double get total => lines.fold(0.0, (sum, line) => sum + (line.amount ?? 0));
 
   /// True when [total] leaves out part of the usage: a priced product
-  /// (Firestore, Cloud Run, Scheduler, Artifact Registry) failed to read (in
+  /// (Firestore, Cloud Run, Scheduler, Artifact Registry, Cloud Storage)
+  /// failed to read (in
   /// [ProjectUsage.errors]), or a line or a detail has no amount (no price
   /// found). Show the total as partial then; a product not used is not
   /// missing.
@@ -294,8 +343,9 @@ class AccountEstimate {
 
   /// [gross] less the account free tiers, taken off once: Cloud Run
   /// requests, CPU and memory (request based, and instance based apart),
-  /// Scheduler job-days and Artifact Registry GiB, each at most the amount
-  /// of its usage.
+  /// Scheduler job-days, Artifact Registry GiB, and Cloud Storage US regional
+  /// Standard GiB-months, regional Standard class A and B operations and
+  /// downloads, each at most the amount of its usage.
   final double total;
 
   /// An account estimate.
@@ -337,6 +387,16 @@ class AccountEstimate {
 ///   job-day price.
 /// - Artifact Registry: GiB x the GiB-month price x days so far / days of
 ///   the month.
+/// - Cloud Storage: one detail per bucket (none for an empty list): its GiB
+///   months of each storage class x the price of the class in its location,
+///   its class A and B operations at the prices of its main class, its data
+///   sent as downloads (see [cloudStorageFreeMonthlyDownloadGib]); the data
+///   sent by a Google managed bucket ([isGoogleManagedBucket]) or by a
+///   bucket mounted by a Cloud Run service of the project in the bucket's
+///   location ([CloudRunServiceUsage.mountedBuckets] of
+///   [ProjectUsage.cloudRun]: read inside Google) is not priced, the legacy
+///   `<project>.appspot.com` bucket has its no-cost levels taken off (see
+///   [firebaseAppspotBucketFreeGib]).
 ///
 /// The free tiers of the billing account are not taken off (see
 /// [estimateAccounts]). A usage without price makes its detail amount null
@@ -365,9 +425,10 @@ ProjectEstimate? estimateProjectCost(
         continue;
       }
       for (var part in item.parts) {
-        if (_accountFreeTiers.containsKey(part.key)) {
-          var sum = freeTierUsages[part.key];
-          freeTierUsages[part.key] = (
+        var key = part.key;
+        if (key != null && _inAccountFreeTier(key, part.region)) {
+          var sum = freeTierUsages[key];
+          freeTierUsages[key] = (
             usage: (sum?.usage ?? 0) + part.usage,
             amount: (sum?.amount ?? 0) + (part.amount ?? 0),
           );
@@ -391,6 +452,7 @@ const _pricedProducts = [
   usageProductCloudRun,
   usageProductScheduler,
   usageProductArtifactRegistry,
+  usageProductCloudStorage,
 ];
 
 /// The estimates of [projects] (their usage and their
@@ -407,8 +469,11 @@ const _pricedProducts = [
 /// (Cloud Run 2000000 requests, 180000 vCPU-seconds and 360000 GiB-seconds
 /// of request based services, 240000 vCPU-seconds and 450000 GiB-seconds of
 /// instance based ones, Scheduler 93 job-days, Artifact Registry 0.5
-/// GiB-month) from the usage the estimates priced, at its prices, never more
-/// than that usage's amount. Nothing is priced again.
+/// GiB-month, Cloud Storage 5 GiB-months of Standard storage in
+/// [cloudStorageFreeTierRegions], 5000 class A and 50000 class B operations
+/// of the single region Standard buckets, 100 GiB of downloads) from the
+/// usage the estimates priced, at its prices, never more than that usage's
+/// amount. Nothing is priced again.
 List<AccountEstimate> estimateAccounts(
   List<(ProjectUsage, ProjectEstimate)> projects, {
   required DateTime now,
@@ -481,18 +546,24 @@ class _Month {
   /// The number of days of the month.
   final int days;
 
-  _Month(this.prefix, this.daysSoFar, this.days);
+  /// The whole hours since the Pacific month start: the period the Cloud
+  /// Storage reader integrates the storage over.
+  final int hours;
+
+  _Month(this.prefix, this.daysSoFar, this.days, this.hours);
 
   /// The Pacific month of [now].
   factory _Month.of(DateTime now) {
+    var utc = now.toUtc();
     // `2026-11-15`
-    var day = pacificDay(now.toUtc());
+    var day = pacificDay(utc);
     var year = int.parse(day.substring(0, 4));
     var month = int.parse(day.substring(5, 7));
     return _Month(
       day.substring(0, 7),
       int.parse(day.substring(8, 10)),
       DateTime.utc(year, month + 1, 0).day,
+      utc.difference(pacificMonthStart(utc)).inHours,
     );
   }
 
@@ -503,11 +574,16 @@ class _Month {
 /// A usage priced: [usage] in the unit of [key] (after a free quota of the
 /// project, if any) and its amount, null when no price was found.
 class _Part {
-  final UsagePriceKey key;
+  /// Null for a usage no key prices (a legacy Cloud Storage class).
+  final UsagePriceKey? key;
   final double usage;
   final double? amount;
 
-  _Part(this.key, this.usage, this.amount);
+  /// The location priced, for the account free tiers limited to some
+  /// locations.
+  final String? region;
+
+  _Part(this.key, this.usage, this.amount, {this.region});
 }
 
 /// [usage] of [key] in [region] priced at the unit price of its SKU (no
@@ -520,12 +596,21 @@ _Part _price(
   required String? region,
 }) {
   if (usage <= 0) {
-    return _Part(key, 0, 0);
+    return _Part(key, 0, 0, region: region);
   }
   var value = usage.toDouble();
   var sku = region == null ? null : pickSkuPrice(prices, key, region: region);
-  return _Part(key, value, sku == null ? null : value * sku.unitPrice);
+  return _Part(
+    key,
+    value,
+    sku == null ? null : value * sku.unitPrice,
+    region: region,
+  );
 }
+
+/// [usage] that no key prices: no price found, unless 0.
+_Part _unpriced(num usage) =>
+    usage <= 0 ? _Part(null, 0, 0) : _Part(null, usage.toDouble(), null);
 
 /// An item of a product (a database, a service, a job, a repository).
 class _Item {
@@ -619,6 +704,15 @@ List<_Product> _products(
   if (usage.scheduler case var jobs?) _schedulerProduct(jobs, prices, month),
   if (usage.artifactRegistry case var repositories?)
     _artifactRegistryProduct(repositories, prices, month),
+  // No bucket used: no line.
+  if (usage.cloudStorage case var buckets? when buckets.isNotEmpty)
+    _cloudStorageProduct(
+      usage.projectId,
+      buckets,
+      usage.cloudRun ?? const [],
+      prices,
+      month,
+    ),
 ];
 
 _Product _firestoreProduct(

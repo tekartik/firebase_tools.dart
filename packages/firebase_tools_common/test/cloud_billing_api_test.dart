@@ -10,27 +10,29 @@ const _firestoreServiceId = 'EE2C-7FAC-5E08';
 const _cloudRunServiceId = '152E-C115-5142';
 const _schedulerServiceId = '1F14-4801-0E16';
 const _artifactRegistryServiceId = '149C-F9EC-3994';
+const _cloudStorageServiceId = '95FF-2EF5-5EA1';
 
 const _billingAccountName = 'billingAccounts/000000-000000-000000';
 
-/// The recorded Catalog SKUs (EUR, 2026-11-29), raw, per service id: the
-/// picked ones and a few near misses the rules must reject.
+/// The recorded Catalog SKUs (EUR, 2026-11-29, Cloud Storage 2026-11-30),
+/// raw, per service id: the picked ones and a few near misses the rules must
+/// reject.
 Map<String, List<Map<String, Object?>>> _readRecordedSkus() {
-  var json =
-      jsonDecode(
-            File(
-              'test/data/cloud_billing_catalog_skus.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, Object?>;
-  return json.map(
-    (serviceId, skus) => MapEntry(
-      serviceId,
-      (skus as List)
-          .map((sku) => (sku as Map).cast<String, Object?>())
-          .toList(),
-    ),
-  );
+  return {
+    for (var path in [
+      'test/data/cloud_billing_catalog_skus.json',
+      'test/data/cloud_storage_catalog_skus.json',
+    ])
+      ...(jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>)
+          .map(
+            (serviceId, skus) => MapEntry(
+              serviceId,
+              (skus as List)
+                  .map((sku) => (sku as Map).cast<String, Object?>())
+                  .toList(),
+            ),
+          ),
+  };
 }
 
 /// A `projects.getBillingInfo` answer (recorded shape, anonymised).
@@ -235,6 +237,43 @@ void main() {
       expect(byId['57FA-46FB-A1E3']!.regions, ['europe-west1']);
     });
 
+    test('service regions, kept apart from the geo taxonomy ones', () {
+      // Standard Storage Europe Multi-region: sold in `europe`, its taxonomy
+      // lists the European regions.
+      var europe = byId['EC40-8747-D6FF']!;
+      expect(europe.serviceId, _cloudStorageServiceId);
+      expect(europe.serviceRegions, ['europe']);
+      expect(europe.regions, contains('europe-west1'));
+      expect(europe.regions, isNot(contains('europe')));
+      // A dual-region, `eur4`.
+      expect(byId['E67D-A4FA-4CF3']!.serviceRegions, ['eur4']);
+      // A global SKU.
+      expect(byId['2DA5-55D3-E679']!.serviceRegions, ['global']);
+      // Standard Storage US Regional, 5 GiB-months free (the account tier).
+      var usRegional = byId['E5F0-6A5D-7BAD']!;
+      expect(usRegional.serviceRegions, [
+        'us-west1',
+        'us-central1',
+        'us-east1',
+      ]);
+      expect(usRegional.usageUnit, 'GiBy.mo');
+      expect(usRegional.freeAmount, 5);
+      expect(usRegional.unitPrice, closeTo(0.017961999, 1e-12));
+      // Regional Standard Class A Operations, 5000 free (the account tier).
+      var classA = byId['4DBF-185F-A415']!;
+      expect(classA.freeAmount, 5000);
+      expect(classA.unitPrice, closeTo(0.00000449, 1e-15));
+    });
+
+    test('a price cached without service regions', () {
+      var json = byId['EC40-8747-D6FF']!.toJson()..remove('serviceRegions');
+      var cached = SkuPrice.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, Object?>,
+      );
+      expect(cached.serviceRegions, isEmpty);
+      expect(cached.regions, byId['EC40-8747-D6FF']!.regions);
+    });
+
     test('priceOf across tiers, freeAmount, unitPrice', () {
       var requests = byId['2DA5-55D3-E679']!;
       expect(requests.priceOf(1500000), 0);
@@ -305,6 +344,7 @@ void main() {
         expect(back.usageUnit, sku.usageUnit);
         expect(back.currencyCode, sku.currencyCode);
         expect(back.regions, sku.regions);
+        expect(back.serviceRegions, sku.serviceRegions);
         expect(back.tiers.map((tier) => tier.toJson()), [
           for (var tier in sku.tiers) tier.toJson(),
         ]);
@@ -348,7 +388,183 @@ void main() {
           UsagePriceKey.runMemoryInstanceBased: 'A1D5-F449-FAFC',
           UsagePriceKey.schedulerJobDays: 'A5D6-43A2-28A7',
           UsagePriceKey.artifactRegistryStorage: '8502-299A-ABAF',
+          // Belgium, not Belgium Dual-region nor Europe Multi-region.
+          UsagePriceKey.cloudStorageStandardStorage: 'A703-5CB6-E0BF',
+          UsagePriceKey.cloudStorageNearlineStorage: 'D78D-ECDE-752A',
+          // Not recorded.
+          UsagePriceKey.cloudStorageColdlineStorage: null,
+          UsagePriceKey.cloudStorageArchiveStorage: null,
+          // The regional operations.
+          UsagePriceKey.cloudStorageStandardClassA: '4DBF-185F-A415',
+          UsagePriceKey.cloudStorageStandardClassB: '7870-010B-2763',
+          UsagePriceKey.cloudStorageNearlineClassA: '9559-D2EC-1D33',
+          UsagePriceKey.cloudStorageNearlineClassB: '36B5-7D3A-C3EE',
+          UsagePriceKey.cloudStorageColdlineClassA: '8C3E-BC32-E512',
+          UsagePriceKey.cloudStorageColdlineClassB: 'B2C2-1D02-E27F',
+          UsagePriceKey.cloudStorageArchiveClassA: 'F3A8-B939-4A19',
+          UsagePriceKey.cloudStorageArchiveClassB: '1DBA-E3C9-B2A8',
+          UsagePriceKey.cloudStorageDownload: '22EB-AAE8-FBCD',
+          UsagePriceKey.cloudStorageFirebaseDownload: '07A4-C7D5-D204',
         },
+      );
+    });
+
+    test('cloud storage: a regional bucket at its city', () {
+      // Zurich, never the Autoclass nor the Early Delete twins.
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'europe-west6'),
+        '91B5-8ABC-06EC',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageNearlineStorage, 'europe-west6'),
+        '361C-27C1-D7CE',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageColdlineStorage, 'europe-west6'),
+        'B7BF-2911-04C8',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageArchiveStorage, 'europe-west6'),
+        'ED7A-CB32-823B',
+      );
+      // Netherlands: neither its Dual-region twin (same region), nor Europe
+      // Multi-region nor Finland/Netherlands (their taxonomy lists it).
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'europe-west4'),
+        '89D8-0CF9-9F2E',
+      );
+      // US Regional (us-west1, us-central1, us-east1), not Iowa Dual-region.
+      for (var region in ['us-central1', 'us-east1', 'us-west1']) {
+        expect(
+          pick(UsagePriceKey.cloudStorageStandardStorage, region),
+          'E5F0-6A5D-7BAD',
+          reason: region,
+        );
+      }
+      // Asia Regional is the asia-east1 one, Tokyo has its own (Asia
+      // Regional's taxonomy lists both).
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'asia-east1'),
+        'BAE2-255B-64A7',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'asia-northeast1'),
+        '1845-1496-2891',
+      );
+    });
+
+    test('cloud storage: a multi-region or a dual-region bucket', () {
+      // `eu` is the SKU region `europe`.
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'eu'),
+        'EC40-8747-D6FF',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageNearlineStorage, 'eu'),
+        '4CF0-069A-15D9',
+      );
+      // Not the Autoclass twin.
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'us'),
+        '0D5D-6E23-4250',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'eur4'),
+        'E67D-A4FA-4CF3',
+      );
+      expect(pick(UsagePriceKey.cloudStorageColdlineStorage, 'eu'), isNull);
+    });
+
+    test('cloud storage: the operations by location type', () {
+      for (var (region, classA, classB) in [
+        ('europe-west6', '4DBF-185F-A415', '7870-010B-2763'),
+        ('us-central1', '4DBF-185F-A415', '7870-010B-2763'),
+        ('eu', '9ADA-9AED-1B24', '8AE7-5BBD-8F38'),
+        ('us', '9ADA-9AED-1B24', '8AE7-5BBD-8F38'),
+        ('eur4', '52BA-29B5-BE3B', '25CC-1111-816F'),
+      ]) {
+        expect(
+          pick(UsagePriceKey.cloudStorageStandardClassA, region),
+          classA,
+          reason: region,
+        );
+        expect(
+          pick(UsagePriceKey.cloudStorageStandardClassB, region),
+          classB,
+          reason: region,
+        );
+      }
+      expect(
+        pick(UsagePriceKey.cloudStorageNearlineClassA, 'eu'),
+        'C31D-D5AC-885F',
+      );
+      expect(
+        pick(UsagePriceKey.cloudStorageNearlineClassB, 'eu'),
+        '5693-D6A3-C16C',
+      );
+      // Not recorded.
+      expect(pick(UsagePriceKey.cloudStorageNearlineClassA, 'eur4'), isNull);
+    });
+
+    test('cloud storage: the data sent, any location', () {
+      for (var region in ['europe-west6', 'eu', 'us-central1', 'eur4']) {
+        expect(
+          pick(UsagePriceKey.cloudStorageDownload, region),
+          '22EB-AAE8-FBCD',
+          reason: region,
+        );
+        expect(
+          pick(UsagePriceKey.cloudStorageFirebaseDownload, region),
+          '07A4-C7D5-D204',
+          reason: region,
+        );
+      }
+    });
+
+    test('cloud storage: no sku, no location', () {
+      // Dammam, not recorded.
+      expect(
+        pick(UsagePriceKey.cloudStorageStandardStorage, 'me-central2'),
+        isNull,
+      );
+      // A Catalog region is not a bucket location.
+      expect(pick(UsagePriceKey.cloudStorageStandardStorage, 'europe'), isNull);
+      for (var key in [
+        UsagePriceKey.cloudStorageStandardStorage,
+        UsagePriceKey.cloudStorageStandardClassA,
+      ]) {
+        expect(pick(key, ''), isNull, reason: '$key');
+      }
+    });
+
+    test('cloud storage: a price cached without service regions', () {
+      List<SkuPrice> cached(List<String> skuIds) => [
+        for (var skuId in skuIds)
+          SkuPrice.fromJson(
+            skus.firstWhere((sku) => sku.skuId == skuId).toJson()
+              ..remove('serviceRegions'),
+          ),
+      ];
+      var storage = cached([
+        '91B5-8ABC-06EC',
+        'EC40-8747-D6FF',
+        'E67D-A4FA-4CF3',
+      ]);
+      for (var region in ['europe-west6', 'europe-west1', 'eu', 'eur4']) {
+        expect(
+          pick(UsagePriceKey.cloudStorageStandardStorage, region, storage),
+          isNull,
+          reason: region,
+        );
+      }
+      // The global ones are still found.
+      expect(
+        pick(
+          UsagePriceKey.cloudStorageDownload,
+          'europe-west6',
+          cached(['22EB-AAE8-FBCD']),
+        ),
+        '22EB-AAE8-FBCD',
       );
     });
 
@@ -479,11 +695,15 @@ void main() {
         _cloudRunServiceId,
         _schedulerServiceId,
         _artifactRegistryServiceId,
+        _cloudStorageServiceId,
       });
       expect(UsagePriceKey.firestoreStorage.usageUnit, 'GiBy.mo');
       expect(UsagePriceKey.runCpuRequestBased.usageUnit, 's');
       expect(UsagePriceKey.runMemoryInstanceBased.usageUnit, 'GiBy.s');
       expect(UsagePriceKey.schedulerJobDays.usageUnit, 'count');
+      expect(UsagePriceKey.cloudStorageArchiveStorage.usageUnit, 'GiBy.mo');
+      expect(UsagePriceKey.cloudStorageNearlineClassB.usageUnit, 'count');
+      expect(UsagePriceKey.cloudStorageFirebaseDownload.usageUnit, 'GiBy');
     });
   });
 
@@ -577,6 +797,56 @@ void main() {
           currencyCode: 'EUR',
         )).map((sku) => sku.skuId),
         ['8502-299A-ABAF'],
+      );
+    });
+
+    test('cloud storage', () async {
+      var c = catalogClient(pageSize: 100);
+      expect(
+        (await c.getCatalogSkus(
+          _cloudStorageServiceId,
+          currencyCode: 'EUR',
+        )).map((sku) => sku.skuId),
+        [
+          '91B5-8ABC-06EC',
+          'A703-5CB6-E0BF',
+          'EC40-8747-D6FF',
+          '89D8-0CF9-9F2E',
+          'E67D-A4FA-4CF3',
+          'E5F0-6A5D-7BAD',
+          '0D5D-6E23-4250',
+          'BAE2-255B-64A7',
+          '1845-1496-2891',
+          '361C-27C1-D7CE',
+          'D78D-ECDE-752A',
+          '4CF0-069A-15D9',
+          'B7BF-2911-04C8',
+          'ED7A-CB32-823B',
+          // The Dual-region twins are kept (a key matches them), never
+          // picked for a single region.
+          '0548-E341-C883',
+          'FDBF-9FEC-415F',
+          '141D-1A1B-38E1',
+          // Autoclass and Early Delete dropped.
+          '4DBF-185F-A415',
+          '7870-010B-2763',
+          '9ADA-9AED-1B24',
+          '8AE7-5BBD-8F38',
+          '52BA-29B5-BE3B',
+          '25CC-1111-816F',
+          '9559-D2EC-1D33',
+          '36B5-7D3A-C3EE',
+          'C31D-D5AC-885F',
+          '5693-D6A3-C16C',
+          '8C3E-BC32-E512',
+          'B2C2-1D02-E27F',
+          'F3A8-B939-4A19',
+          '1DBA-E3C9-B2A8',
+          // Autoclass, Tagging and HNS operations dropped.
+          '22EB-AAE8-FBCD',
+          '07A4-C7D5-D204',
+          // Download APAC and the transfers between regions dropped.
+        ],
       );
     });
 

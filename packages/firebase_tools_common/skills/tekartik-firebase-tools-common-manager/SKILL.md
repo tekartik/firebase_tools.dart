@@ -9,7 +9,8 @@ description: >-
   size, the hosting storage usage from cloud monitoring, the usage of a
   project this month and its cost estimate (getFirestoreUsage per database
   and Pacific day, getCloudRunUsage, getCloudSchedulerJobs,
-  getArtifactRegistryRepositories, getBillingInfo, the Cloud Billing Catalog
+  getArtifactRegistryRepositories, getCloudStorageUsage per bucket,
+  getBillingInfo, the Cloud Billing Catalog
   prices with getCatalogSkus, pickSkuPrice and SkuPrice.unitPrice,
   estimateProjectCost, estimateAccounts with the billing account free tiers
   taken off once, isGoogleServiceDisabled), the Artifact Registry cleanup
@@ -92,8 +93,8 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   project without database), so a product reads as "not used", no error and
   no amount. Any other error is thrown: catch per product, one failing
   product must not hide the others. Exception: a Cloud Monitoring API not
-  enabled is a `StateError` from `getFirestoreUsage` and `getCloudRunUsage`
-  (the usage cannot be read, which is not "not used").
+  enabled is a `StateError` from `getFirestoreUsage`, `getCloudRunUsage` and
+  `getCloudStorageUsage` (the usage cannot be read, which is not "not used").
 * `getFirestoreUsage(projectId)`: `FirestoreUsage` with `days` (every Pacific
   day of the month to date and of the last 7 days, today last, zeros for a
   quiet day), `today`, `peak7Days`, `monthTotals` and `storageBytes`, all of
@@ -108,7 +109,9 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   `billableSeconds`, `cpuSeconds` and `gibSeconds` (billable time x limit),
   `requestBased` or instance based CPU (request based only with `cpuIdle:
   true` on the first container, or no `resources` at all: the Run v2 answer
-  leaves a false `cpuIdle` out). A service deleted this month but
+  leaves a false `cpuIdle` out), `mountedBuckets` (the buckets of its
+  `template.volumes[].gcs.bucket`, empty in a json cached before it). A
+  service deleted this month but
   still billed comes last with `deleted: true`, its limits (`cpuLimit`,
   `memoryBytes`, so `cpuSeconds`, `gibSeconds`) unknown (`null`).
 * `getCloudSchedulerJobs(projectId)` reads the jobs of every location
@@ -118,6 +121,15 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   location with `sizeBytes`, `cleanupPolicyIds`, `cleanupPolicyDryRun`,
   `firebaseCleanupDays` and `isFunctionsRepository` (`gcf-artifacts`, the
   images of the Cloud Functions).
+* `getCloudStorageUsage(projectId, now:)` reads every bucket seen by Cloud
+  Monitoring this Pacific month (`CloudStorageBucketUsage`: `gibMonths` per
+  storage class, `classAOperations`, `classBOperations`, `sentBytes`,
+  `location` lower case); `[]` without bucket, a `StateError` when the
+  Monitoring API is not enabled. `isFirebaseStorageBucket`
+  (`<project>.appspot.com` or `<project>.firebasestorage.app`) and
+  `isGoogleManagedBucket` (functions sources, Cloud Run source deploys
+  `run-sources-`, images, Cloud Build: their data sent is not priced) name
+  them.
 * `getBillingInfo(projectId)`: `GoogleBillingInfo` (`enabled`, billing
   account, `currencyCode`). `null` when the billing is not readable (403: not
   a billing viewer), `enabled: false` for a project without billing (Spark),
@@ -128,8 +140,12 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   `UsagePriceKey.serviceId` (every page, only the SKUs the keys can pick),
   then `pickSkuPrice(skus, UsagePriceKey.runRequests, region: 'europe-west1')`
   (`null`: "no price found"; the Firestore region is the database location
-  id, `eur3`). Cache the SKUs (`SkuPrice.toJson`/`fromJson`), they change
-  rarely: a week is fine.
+  id, `eur3`; the Cloud Storage one the bucket location, `europe-west6`,
+  `eu`, `eur4`, its storage picked on `SkuPrice.serviceRegions`). Cache the
+  SKUs (`SkuPrice.toJson`/`fromJson`), they change rarely: a week is fine,
+  but read them again when `UsagePriceKey.values` holds a service id the
+  cache lacks (a price cached without `serviceRegions` never prices a
+  Cloud Storage storage).
 * **Price a usage with `SkuPrice.unitPrice`**, not `priceOf`. A Catalog price
   keeps its tiers and the free part is the start of the first paid tier,
   per aggregation period (per project and day for Firestore, per billing
@@ -151,9 +167,21 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   line or detail without amount): say so next to the amount
   (`≈ €0.42 (partial)`). It does **not** take off the free
   tiers of the billing account (Cloud Run requests, vCPU and GiB seconds,
-  Scheduler 93 job-days, Artifact Registry 0.5 GiB: `cloudRunFree...`,
-  `cloudSchedulerFreeMonthlyJobDays`, `artifactRegistryFreeGib`), only the
-  per day Firestore quotas.
+  Scheduler 93 job-days, Artifact Registry 0.5 GiB, Cloud Storage 5 GiB-months
+  of Standard storage in us-east1, us-west1 and us-central1, 5000 class A and
+  50000 class B regional Standard operations, 100 GiB of downloads:
+  `cloudRunFree...`, `cloudSchedulerFreeMonthlyJobDays`,
+  `artifactRegistryFreeGib`, `cloudStorageFree...`), only the per day
+  Firestore quotas and the no-cost levels of the legacy `<project>.appspot.com`
+  bucket (5 GiB stored, 1 GiB downloaded, 20000 class A and 50000 class B
+  operations a day: `firebaseAppspotBucketFree...`).
+  Cloud Storage has one detail per bucket (`<location>/<bucket>`, the Firebase
+  one's usage text starting `Firebase Storage (<bucket>)`) and no line for an
+  empty bucket list. The data sent by a Google managed bucket, or by a bucket
+  a Cloud Run service of the project mounts in the bucket's own region
+  (`CloudRunServiceUsage.mountedBuckets`, read inside Google), is not priced
+  (`sent within Google, not priced`); the line says `sent <x> GiB (<y> GiB
+  within Google)`, `x` every bucket's, `y` the part not priced.
 * `estimateAccounts([(usage, estimate), ...], now:)` adds the projects per
   billing account and currency and takes the free tiers off **once per
   account** (`AccountEstimate.gross` before, `total` after, `projectCount`).
@@ -164,11 +192,16 @@ instants), also for the 23 and 25 hour days of the daylight saving changes.
   account is given, read this month and not partial.
 * **The estimate is approximate**: the products it prices are Firestore,
   Cloud Run (gen 2 functions included), Cloud Scheduler (every job, paused
-  ones too) and Artifact Registry; not gen 1 functions, Cloud Storage,
-  Hosting, egress or discounts. The Firestore backups and point in time
-  recovery storage (in `storageBytes`) are priced at the data storage price,
-  an overstatement on a project with backups. Present it as `≈` with what it
-  leaves out.
+  ones too), Artifact Registry and Cloud Storage (every bucket); not gen 1
+  functions, Hosting, the egress of the other products or discounts. The
+  Firestore backups and point in time recovery storage (in `storageBytes`)
+  are priced at the data storage price, an overstatement on a project with
+  backups. Cloud Storage: the data sent is priced as downloads to Europe and
+  the Americas; the data sent by the Google managed buckets (functions
+  sources, images, Cloud Build) is not priced, nor the data of a bucket
+  mounted by a Cloud Run service in its own region (taken as read inside
+  Google); a bucket's operations are priced at its main storage class.
+  Present it as `≈` with what it leaves out.
 * `setFirebaseCleanupPolicy(repositoryName, days:)` sets the policy of
   `firebase functions:artifacts:setpolicy` (id `firebaseCleanupPolicyId`,
   `firebase-functions-cleanup`, the images of any tag older than `days` days,
@@ -228,7 +261,8 @@ Everything here is read only.
 * The sums are the extension `BilledCostsSumsExt` on `BilledCosts`:
   `hasProject(id)`, `projectTotal(id)`, `productTotals(id)` (by
   `usageProductFirestore`, `usageProductCloudRun`, `usageProductScheduler`,
-  `usageProductArtifactRegistry`, from the Catalog service ids),
+  `usageProductArtifactRegistry`, `usageProductCloudStorage`, from the
+  Catalog service ids),
   `cloudRunServiceTotal(id, service)` (a `CloudRunServiceUsage`, matched on
   the global name's location and name, null without row),
   `otherServices(id)` (the services the estimate does not price, biggest

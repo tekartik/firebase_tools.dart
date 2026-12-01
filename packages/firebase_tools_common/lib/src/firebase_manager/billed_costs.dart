@@ -4,9 +4,10 @@ import 'cloud_run_api.dart';
 import 'usage_estimate.dart';
 
 /// The product ([usageProductFirestore], [usageProductCloudRun],
-/// [usageProductScheduler] or [usageProductArtifactRegistry]) of each Catalog
-/// service id the estimate prices; several [UsagePriceKey] share a service
-/// id, mapped once.
+/// [usageProductScheduler], [usageProductArtifactRegistry] or
+/// [usageProductCloudStorage]) of each Catalog service id the estimate
+/// prices (`95FF-2EF5-5EA1` is Cloud Storage); several [UsagePriceKey]
+/// share a service id, mapped once.
 final _productByServiceId = <String, String>{
   for (var key in UsagePriceKey.values) key.serviceId: _productOf(key),
 };
@@ -24,6 +25,20 @@ String _productOf(UsagePriceKey key) => switch (key) {
   UsagePriceKey.runMemoryInstanceBased => usageProductCloudRun,
   UsagePriceKey.schedulerJobDays => usageProductScheduler,
   UsagePriceKey.artifactRegistryStorage => usageProductArtifactRegistry,
+  UsagePriceKey.cloudStorageStandardStorage ||
+  UsagePriceKey.cloudStorageNearlineStorage ||
+  UsagePriceKey.cloudStorageColdlineStorage ||
+  UsagePriceKey.cloudStorageArchiveStorage ||
+  UsagePriceKey.cloudStorageStandardClassA ||
+  UsagePriceKey.cloudStorageStandardClassB ||
+  UsagePriceKey.cloudStorageNearlineClassA ||
+  UsagePriceKey.cloudStorageNearlineClassB ||
+  UsagePriceKey.cloudStorageColdlineClassA ||
+  UsagePriceKey.cloudStorageColdlineClassB ||
+  UsagePriceKey.cloudStorageArchiveClassA ||
+  UsagePriceKey.cloudStorageArchiveClassB ||
+  UsagePriceKey.cloudStorageDownload ||
+  UsagePriceKey.cloudStorageFirebaseDownload => usageProductCloudStorage,
 };
 
 /// Below this absolute amount a net is shown as `0.00`.
@@ -50,9 +65,10 @@ extension BilledCostsSumsExt on BilledCosts {
 
   /// The amount billed to the project [projectId] per estimated product,
   /// keyed by [usageProductFirestore], [usageProductCloudRun],
-  /// [usageProductScheduler] and [usageProductArtifactRegistry] (by Catalog
-  /// service id). A product without row of the project has no key; the other
-  /// services are in [otherServices].
+  /// [usageProductScheduler], [usageProductArtifactRegistry] and
+  /// [usageProductCloudStorage] (by Catalog service id). A product without
+  /// row of the project has no key; the other services are in
+  /// [otherServices].
   Map<String, double> productTotals(String projectId) {
     var totals = <String, double>{};
     for (var row in _projectRows(projectId)) {
