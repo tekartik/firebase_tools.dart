@@ -19,7 +19,10 @@ description: >-
   billed from the Cloud Billing detailed usage cost export in BigQuery
   (findBillingExportTables, getBillingExportCosts, BilledCosts and its sums
   projectTotal, productTotals, cloudRunServiceTotal, otherServices,
-  accountTotals, billingInvoiceMonth), and the access
+  accountTotals, billingInvoiceMonth), the service accounts of a project
+  and their keys (listServiceAccounts, getFirebaseAdminSdkServiceAccount,
+  listServiceAccountKeys, createServiceAccountKey for the json of a new
+  key, deleteServiceAccountKey), and the access
   token providers (Firebase CLI
   login, gcloud, application default credentials, a custom token).
 ---
@@ -276,6 +279,30 @@ Everything here is read only.
   invoice), the estimate is live: show both, the billed one with the time it
   is exported to, and write it without `≈`.
 
+### Service accounts and their keys (IAM)
+
+* `listServiceAccounts(projectId)` (`GoogleServiceAccountInfo`: `email`,
+  `uniqueId`, `displayName`, `disabled`, `keysConsoleUrl`), sorted by email.
+  `getFirebaseAdminSdkServiceAccount(projectId)` (or
+  `firebaseAdminSdkServiceAccountIn(accounts)`) picks the account Firebase
+  made for the Admin SDK (`firebase-adminsdk-fbsvc@<project>...`, the older
+  projects `firebase-adminsdk-<5 letters>@`), the one of the console's
+  "Generate new private key".
+* `listServiceAccountKeys(projectId, email)` lists the keys made by users
+  (`userManagedOnly: false` adds the ones Google rotates), oldest first,
+  never their private part (`GoogleServiceAccountKeyInfo`: `id`, the
+  `private_key_id` of the key json, `validAfterTime`).
+* `createServiceAccountKey(projectId, email)` makes a key and returns the
+  key json (`type: service_account`, `private_key`...), the downloaded file
+  of the console: the only copy, Google keeps none. Each call adds a key,
+  valid until `deleteServiceAccountKey`, and an account has at most
+  `googleServiceAccountMaxKeys` (10). Never log the result; check the key
+  count first, and ask before creating or deleting one.
+* The token needs the `cloud-platform` scope (the three io providers have
+  it) and the permission to manage the keys (Owner, Service Account Key
+  Admin); an organization policy `iam.disableServiceAccountKeyCreation`
+  refuses the creation (a 400 `FAILED_PRECONDITION`).
+
 ## Examples
 
 ### Limit every site of the account to 2 versions
@@ -518,6 +545,41 @@ Future<void> cleanFunctionsImages(
     )) {
       await client.setFirebaseCleanupPolicy(repository.name, days: 1);
     }
+  }
+}
+```
+
+### The keys of the Admin SDK service account, then a new one
+
+```dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:tekartik_firebase_tools_common/firebase_manager_io.dart';
+
+Future<void> main() async {
+  var client = FirebaseManagerClient(
+    tokenProvider: googleAccessTokenProviderFromName('gcloud'),
+  );
+  try {
+    var account = await client.getFirebaseAdminSdkServiceAccount('my-project');
+    if (account == null) {
+      return; // Not a Firebase project.
+    }
+    var keys = await client.listServiceAccountKeys('my-project', account.email);
+    print('${account.email}: ${keys.length} key(s), ${account.keysConsoleUrl}');
+    if (keys.length < googleServiceAccountMaxKeys) {
+      var json = await client.createServiceAccountKey(
+        'my-project',
+        account.email,
+      );
+      // The only copy of the private key: owner only, never printed.
+      var file = File('.local/service_account.json');
+      await file.parent.create(recursive: true);
+      await file.writeAsString(jsonEncode(json));
+    }
+  } finally {
+    client.close();
   }
 }
 ```

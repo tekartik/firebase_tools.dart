@@ -2,7 +2,7 @@
 /// (Firebase Management), the hosting sites (configuration, versions,
 /// number of versions kept), their usage and the storage of the projects
 /// (Cloud Monitoring), the parents and the access of the projects (Cloud
-/// Resource Manager).
+/// Resource Manager), the service accounts and their keys (IAM).
 ///
 /// Works on the web too. The credentials come from a
 /// [GoogleAccessTokenProvider], the io ones (Firebase CLI login, gcloud) are
@@ -106,6 +106,16 @@ export 'src/firebase_manager/firestore_usage_api.dart'
         firestoreFreeStorageBytes;
 export 'src/firebase_manager/google_access_token.dart'
     show GoogleAccessTokenProvider, GoogleAccessToken;
+export 'src/firebase_manager/iam_api.dart'
+    show
+        GoogleServiceAccountInfo,
+        GoogleServiceAccountKeyInfo,
+        FirebaseManagerClientIamExt,
+        firebaseAdminSdkServiceAccountIn,
+        firebaseAdminSdkServiceAccountPrefix,
+        googleIamUrl,
+        googleServiceAccountsConsoleUrl,
+        googleServiceAccountMaxKeys;
 export 'src/firebase_manager/usage_estimate.dart'
     show
         ProjectUsage,
