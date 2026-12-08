@@ -1,5 +1,11 @@
 ## Unreleased
 
+- `firebase_manager.dart`: the service accounts of a project and their keys
+  (IAM API, `FirebaseManagerClientIamExt`): `listServiceAccounts`,
+  `getFirebaseAdminSdkServiceAccount`, `listServiceAccountKeys`,
+  `createServiceAccountKey` (the json of a new key, as the console's
+  "Generate new private key") and `deleteServiceAccountKey`
+  (`GoogleServiceAccountInfo`, `GoogleServiceAccountKeyInfo`).
 - `firebase_manager.dart`: `findBillingExportTables` finds the Cloud Billing
   detailed usage cost export tables in the BigQuery datasets of projects
   (`BillingExportScan`, `BillingExportTable`, `billingExportTablePrefix`).
