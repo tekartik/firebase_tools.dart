@@ -18,8 +18,10 @@ String get _homePath {
 /// refreshes the access token with the OAuth client of the Firebase CLI, the
 /// one that issued its refresh token. That client is not part of this
 /// package: pass [clientId] and [clientSecret] or set `FIREBASE_CLIENT_ID`
-/// and `FIREBASE_CLIENT_SECRET`. `FIREBASE_TOKEN` (a refresh token from
-/// `firebase login:ci`) takes precedence over the login when set.
+/// and `FIREBASE_CLIENT_SECRET`. Without them, the access token the CLI last
+/// cached is used while valid (an hour after a firebase command), then
+/// [refreshWithCli] lets the CLI refresh it. `FIREBASE_TOKEN` (a refresh
+/// token from `firebase login:ci`) takes precedence over the login when set.
 class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
   static const _tokenUrl = 'https://www.googleapis.com/oauth2/v3/token';
 
@@ -35,15 +37,26 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
   /// Firebase CLI configuration file path.
   final String configPath;
 
+  /// When true and the OAuth client is unknown ([clientId], [clientSecret]),
+  /// an expired access token is refreshed by the Firebase CLI itself:
+  /// `firebase projects:list --json` (a command needing the login refreshes
+  /// a token expiring within 15 minutes and writes it back in its
+  /// configuration), then [configPath] is read again. A process started at
+  /// most once an hour; `firebase` must be found on the PATH (process_run
+  /// user environment included) and [configPath] be the one of the CLI.
+  /// Not with `FIREBASE_TOKEN`.
+  final bool refreshWithCli;
+
   GoogleAccessToken? _cached;
 
   /// Uses the Firebase CLI login, [configPath] defaults to
-  /// [firebaseCliConfigPath].
+  /// [firebaseCliConfigPath], see [refreshWithCli] (false by default).
   FirebaseCliAccessTokenProvider({
     String? clientId,
     String? clientSecret,
     this.client,
     String? configPath,
+    this.refreshWithCli = false,
   }) : clientId = clientId ?? Platform.environment['FIREBASE_CLIENT_ID'],
        clientSecret =
            clientSecret ?? Platform.environment['FIREBASE_CLIENT_SECRET'],
@@ -93,21 +106,17 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
         throw StateError('No refresh token in $configPath, run firebase login');
       }
       // Reuse the CLI access token while still valid.
-      var accessToken = tokens?['access_token'] as String?;
-      var expiresAt = tokens?['expires_at'] as num?;
-      if (accessToken != null && expiresAt != null) {
-        cached = GoogleAccessToken(
-          accessToken,
-          DateTime.fromMillisecondsSinceEpoch(expiresAt.toInt()),
-        );
-        if (cached.isValid) {
-          return (_cached = cached).token;
-        }
+      cached = _configAccessToken(tokens);
+      if (cached != null && cached.isValid) {
+        return (_cached = cached).token;
       }
     }
     var clientId = this.clientId;
     var clientSecret = this.clientSecret;
     if (clientId == null || clientSecret == null) {
+      if (refreshWithCli && Platform.environment['FIREBASE_TOKEN'] == null) {
+        return (_cached = await _refreshWithCli()).token;
+      }
       throw StateError(
         'Firebase CLI OAuth client unknown, pass clientId and clientSecret '
         'or set FIREBASE_CLIENT_ID and FIREBASE_CLIENT_SECRET',
@@ -143,6 +152,38 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
         client.close();
       }
     }
+  }
+
+  /// The access token of the `tokens` of the configuration, null without
+  /// one.
+  static GoogleAccessToken? _configAccessToken(Map<String, Object?>? tokens) {
+    var accessToken = tokens?['access_token'] as String?;
+    var expiresAt = tokens?['expires_at'] as num?;
+    if (accessToken == null || expiresAt == null) {
+      return null;
+    }
+    return GoogleAccessToken(
+      accessToken,
+      DateTime.fromMillisecondsSinceEpoch(expiresAt.toInt()),
+    );
+  }
+
+  /// See [refreshWithCli].
+  Future<GoogleAccessToken> _refreshWithCli() async {
+    var result = await Shell(
+      verbose: false,
+      throwOnError: false,
+    ).run('firebase projects:list --json');
+    var token = _configAccessToken(
+      ((await _readConfig())['tokens'] as Map?)?.cast<String, Object?>(),
+    );
+    if (token == null || !token.isValid) {
+      throw StateError(
+        'firebase projects:list did not refresh the login of $configPath, '
+        'run `firebase login --reauth`: ${result.errText.trim()}',
+      );
+    }
+    return token;
   }
 }
 
@@ -225,13 +266,14 @@ class GcloudAccessTokenProvider implements GoogleAccessTokenProvider {
 }
 
 /// Access token provider from a name: `firebase` (default, Firebase CLI
-/// login, see [FirebaseCliAccessTokenProvider] for [firebaseCliClientId] and
-/// [firebaseCliClientSecret]), `gcloud` or `adc` (application default
-/// credentials).
+/// login, see [FirebaseCliAccessTokenProvider] for [firebaseCliClientId],
+/// [firebaseCliClientSecret] and [firebaseCliRefresh], its `refreshWithCli`),
+/// `gcloud` or `adc` (application default credentials).
 GoogleAccessTokenProvider googleAccessTokenProviderFromName(
   String? name, {
   String? firebaseCliClientId,
   String? firebaseCliClientSecret,
+  bool firebaseCliRefresh = false,
 }) {
   switch (name) {
     case null:
@@ -239,6 +281,7 @@ GoogleAccessTokenProvider googleAccessTokenProviderFromName(
       return FirebaseCliAccessTokenProvider(
         clientId: firebaseCliClientId,
         clientSecret: firebaseCliClientSecret,
+        refreshWithCli: firebaseCliRefresh,
       );
     case 'gcloud':
       return GcloudAccessTokenProvider();

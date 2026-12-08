@@ -472,4 +472,69 @@ void main() {
       );
     });
   });
+
+  group('access token client', () {
+    test('authorizes each request, the quota project when known', () async {
+      var requests = <http.BaseRequest>[];
+      var inner = MockClient((request) async {
+        requests.add(request);
+        return http.Response('{}', 200);
+      });
+      var tokens = 0;
+      var provider = GoogleAccessTokenProvider.function(
+        () async => 'token${++tokens}',
+      );
+      var client = GoogleAccessTokenClient(provider, client: inner);
+      await client.get(Uri.parse('https://example.com/a'));
+      await client.get(Uri.parse('https://example.com/b'));
+      expect(requests.map((r) => r.headers['Authorization']), [
+        'Bearer token1',
+        'Bearer token2',
+      ]);
+      expect(
+        requests.first.headers.containsKey('x-goog-user-project'),
+        isFalse,
+      );
+
+      requests.clear();
+      client = GoogleAccessTokenClient(
+        GoogleAccessTokenProvider.function(
+          () async => 'token',
+          quotaProjectId: 'adc-project',
+        ),
+        client: inner,
+      );
+      await client.get(Uri.parse('https://example.com'));
+      expect(requests.single.headers['x-goog-user-project'], 'adc-project');
+
+      requests.clear();
+      client = GoogleAccessTokenClient(
+        provider,
+        client: inner,
+        quotaProjectId: 'my-project',
+      );
+      await client.get(Uri.parse('https://example.com'));
+      await client.get(
+        Uri.parse('https://example.com'),
+        headers: {'x-goog-user-project': 'other-project'},
+      );
+      expect(requests.map((r) => r.headers['x-goog-user-project']), [
+        'my-project',
+        'other-project',
+      ]);
+    });
+
+    test('a token failure fails the request', () async {
+      var client = GoogleAccessTokenClient(
+        GoogleAccessTokenProvider.function(
+          () async => throw StateError('run firebase login'),
+        ),
+        client: MockClient((_) async => http.Response('{}', 200)),
+      );
+      expect(
+        client.get(Uri.parse('https://example.com')),
+        throwsA(isA<StateError>()),
+      );
+    });
+  });
 }

@@ -47,7 +47,10 @@ extensions on it, so new areas can be added the same way.
     `FIREBASE_TOKEN` takes precedence. Refreshing needs the OAuth client of
     the Firebase CLI, which the caller supplies (`clientId`,
     `clientSecret`, or `FIREBASE_CLIENT_ID` / `FIREBASE_CLIENT_SECRET`):
-    without it only the cached CLI token works, for an hour at most.
+    without it only the cached CLI token works, for an hour at most, unless
+    `refreshWithCli: true` lets the CLI refresh it (`firebase projects:list
+    --json` once the token expired, then the configuration read again;
+    `firebase` must be on the PATH).
   * `GcloudAccessTokenProvider()`: `gcloud auth print-access-token`;
     `GcloudAccessTokenProvider(applicationDefault: true)` uses the application
     default credentials and sends their quota project as
@@ -55,7 +58,15 @@ extensions on it, so new areas can be added the same way.
   * `GoogleAccessTokenProvider.function(() async => token)` for anything
     else (a web sign-in, tests).
   * `googleAccessTokenProviderFromName('firebase' | 'gcloud' | 'adc')` maps a
-    command line option.
+    command line option (`firebaseCliRefresh: true` for `refreshWithCli`).
+* `GoogleAccessTokenClient(tokenProvider, quotaProjectId: ...)` is an http
+  `Client` sending the provider's token (and its quota project as
+  `x-goog-user-project`) with every request: hand it to the rest
+  implementations of firebase (`firebaseRest.initializeAppWithClient(client,
+  projectId: ...)` of tekartik_firebase_rest) to read and write a project as
+  a user owning it, no service account needed. The token of `gcloud auth
+  login` needs a quota project for some apis (auth users): pass the project
+  itself. Closing it leaves an http client passed to it open.
 * Errors come as `FirebaseRestException` (status code and the API message).
   A project without hosting or without the Monitoring API enabled fails on
   its own: catch per project when looping over many.

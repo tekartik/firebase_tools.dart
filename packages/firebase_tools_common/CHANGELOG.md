@@ -1,5 +1,12 @@
 ## Unreleased
 
+- `firebase_manager.dart`: `GoogleAccessTokenClient`, an http client sending
+  the token of a `GoogleAccessTokenProvider` (and its quota project) with
+  each request, to use the rest apis of a project as a user owning it.
+- `firebase_manager_io.dart`: `FirebaseCliAccessTokenProvider.refreshWithCli`
+  (`firebaseCliRefresh` of `googleAccessTokenProviderFromName`): without the
+  OAuth client of the Firebase CLI, an expired token is refreshed by the CLI
+  itself (`firebase projects:list`).
 - `firebase_manager.dart`: the service accounts of a project and their keys
   (IAM API, `FirebaseManagerClientIamExt`): `listServiceAccounts`,
   `getFirebaseAdminSdkServiceAccount`, `listServiceAccountKeys`,

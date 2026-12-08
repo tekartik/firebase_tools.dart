@@ -105,7 +105,7 @@ export 'src/firebase_manager/firestore_usage_api.dart'
         firestoreFreeDailyDeletes,
         firestoreFreeStorageBytes;
 export 'src/firebase_manager/google_access_token.dart'
-    show GoogleAccessTokenProvider, GoogleAccessToken;
+    show GoogleAccessTokenClient, GoogleAccessTokenProvider, GoogleAccessToken;
 export 'src/firebase_manager/iam_api.dart'
     show
         GoogleServiceAccountInfo,
