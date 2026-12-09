@@ -78,7 +78,7 @@ void main() {
           var stub = File(join(binDir, 'firebase'));
           stub.writeAsStringSync('''
 #!/bin/sh
-echo "\$@" > '$argsPath'
+echo "\$@" >> '$argsPath'
 cat > '$configPath' <<'JSON'
 {"tokens": {"access_token": "fresh", "refresh_token": "refresh", "expires_at": $expiresAt}}
 JSON
@@ -105,11 +105,16 @@ JSON
             configPath: configPath,
             refreshWithCli: true,
           );
-          expect(await provider.getAccessToken(), 'fresh');
+          // Concurrent calls, a single run (in a background isolate, which
+          // found the stub through the environment of this one).
           expect(
-            File(argsPath).readAsStringSync().trim(),
-            'projects:list --json',
+            await Future.wait([
+              provider.getAccessToken(),
+              provider.getAccessToken(),
+            ]),
+            ['fresh', 'fresh'],
           );
+          expect(File(argsPath).readAsLinesSync(), ['projects:list --json']);
           // Kept: the CLI is not run again.
           File(argsPath).deleteSync();
           expect(await provider.getAccessToken(), 'fresh');
@@ -142,4 +147,86 @@ JSON
       },
     );
   });
+
+  group(
+    'GcloudAccessTokenProvider',
+    skip: Platform.isWindows ? 'posix stub' : false,
+    () {
+      late Directory dir;
+      late Map<String, String>? previousEnvironment;
+      late String argsPath;
+      late File stub;
+
+      /// A gcloud stub answering [token] and its account, or failing.
+      Future<void> writeStub({String token = 'gcloud-token', int exit = 0}) =>
+          stub.writeAsString("""
+#!/bin/sh
+echo "\$@" >> '$argsPath'
+if [ "$exit" != 0 ]; then echo 'Reauthentication failed' >&2; exit $exit; fi
+case "\$@" in
+  'config get-value account') echo 'me@example.com' ;;
+  *) echo '$token' ;;
+esac
+""");
+
+      setUp(() async {
+        dir = await Directory.systemTemp.createTemp('gcloud_token_');
+        var binDir = join(dir.path, 'bin');
+        await Directory(binDir).create();
+        argsPath = join(dir.path, 'args.txt');
+        stub = File(join(binDir, 'gcloud'));
+        await writeStub();
+        await Shell(verbose: false).run('chmod +x ${shellArgument(stub.path)}');
+        previousEnvironment = shellEnvironment;
+        shellEnvironment = ShellEnvironment()..paths.prepend(binDir);
+        expect(whichSync('gcloud'), stub.path);
+      });
+      tearDown(() async {
+        shellEnvironment = previousEnvironment;
+        await dir.delete(recursive: true);
+      });
+
+      test('one run for concurrent calls, then kept', () async {
+        var provider = GcloudAccessTokenProvider();
+        expect(
+          await Future.wait([
+            provider.getAccessToken(),
+            provider.getAccessToken(),
+          ]),
+          ['gcloud-token', 'gcloud-token'],
+        );
+        expect(await provider.getAccessToken(), 'gcloud-token');
+        expect(File(argsPath).readAsLinesSync(), ['auth print-access-token']);
+        expect(await provider.getAccountDescription(), 'gcloud me@example.com');
+      });
+
+      test('the application default credentials', () async {
+        var provider = GcloudAccessTokenProvider(applicationDefault: true);
+        expect(await provider.getAccessToken(), 'gcloud-token');
+        expect(File(argsPath).readAsLinesSync(), [
+          'auth application-default print-access-token',
+        ]);
+      });
+
+      test('a failure says to log in, the next call runs again', () async {
+        await writeStub(exit: 1);
+        var provider = GcloudAccessTokenProvider();
+        await expectLater(
+          provider.getAccessToken(),
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              allOf(
+                contains('run `gcloud auth login`'),
+                contains('Reauthentication failed'),
+              ),
+            ),
+          ),
+        );
+        await writeStub();
+        expect(await provider.getAccessToken(), 'gcloud-token');
+      });
+    },
+  );
 }

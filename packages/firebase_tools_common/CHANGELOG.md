@@ -1,5 +1,9 @@
 ## Unreleased
 
+- `firebase_manager_io.dart`: `GcloudAccessTokenProvider` and
+  `FirebaseCliAccessTokenProvider.refreshWithCli` run their command in a
+  background isolate (a desktop app's window no longer stalls on the fork),
+  once for concurrent calls.
 - `firebase_manager.dart`: `GoogleAccessTokenClient`, an http client sending
   the token of a `GoogleAccessTokenProvider` (and its quota project) with
   each request, to use the rest apis of a project as a user owning it.

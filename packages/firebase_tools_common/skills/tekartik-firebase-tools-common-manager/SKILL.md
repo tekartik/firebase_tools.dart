@@ -51,6 +51,9 @@ extensions on it, so new areas can be added the same way.
     `refreshWithCli: true` lets the CLI refresh it (`firebase projects:list
     --json` once the token expired, then the configuration read again;
     `firebase` must be on the PATH).
+  * Their commands (gcloud, the CLI refresh) run in a background isolate,
+    with the `shellEnvironment` of the caller, once for concurrent calls:
+    safe from the UI isolate of a desktop app.
   * `GcloudAccessTokenProvider()`: `gcloud auth print-access-token`;
     `GcloudAccessTokenProvider(applicationDefault: true)` uses the application
     default credentials and sends their quota project as

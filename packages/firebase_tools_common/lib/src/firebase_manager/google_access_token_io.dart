@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart';
@@ -10,6 +11,31 @@ import 'google_access_token.dart';
 String get _homePath {
   var env = Platform.environment;
   return env['HOME'] ?? env['USERPROFILE'] ?? '.';
+}
+
+/// What [_runCommand] answers.
+typedef _CommandResult = ({int exitCode, String out, String err});
+
+/// Runs the command [script] in a background isolate, in the environment of
+/// the caller ([shellEnvironment], a stub folder of a test included).
+///
+/// Starting a process forks the whole app and waits for its exec on the
+/// thread of the isolate that started it: from the UI isolate of a desktop
+/// app, the window stalls. The isolate only gets plain values.
+Future<_CommandResult> _runCommand(String script) {
+  var environment = Map<String, String>.of(shellEnvironment);
+  return Isolate.run(() async {
+    var result = await Shell(
+      verbose: false,
+      throwOnError: false,
+      environment: environment,
+    ).run(script);
+    return (
+      exitCode: result.first.exitCode,
+      out: result.outText,
+      err: result.errText,
+    );
+  });
 }
 
 /// Uses the account the Firebase CLI is logged in with (`firebase login`).
@@ -44,10 +70,14 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
   /// configuration), then [configPath] is read again. A process started at
   /// most once an hour; `firebase` must be found on the PATH (process_run
   /// user environment included) and [configPath] be the one of the CLI.
-  /// Not with `FIREBASE_TOKEN`.
+  /// Not with `FIREBASE_TOKEN`. The command runs in a background isolate,
+  /// once for concurrent calls.
   final bool refreshWithCli;
 
   GoogleAccessToken? _cached;
+
+  /// The refresh by the CLI under way, null otherwise.
+  Future<GoogleAccessToken>? _refreshing;
 
   /// Uses the Firebase CLI login, [configPath] defaults to
   /// [firebaseCliConfigPath], see [refreshWithCli] (false by default).
@@ -115,7 +145,10 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
     var clientSecret = this.clientSecret;
     if (clientId == null || clientSecret == null) {
       if (refreshWithCli && Platform.environment['FIREBASE_TOKEN'] == null) {
-        return (_cached = await _refreshWithCli()).token;
+        var refreshing = _refreshing ??= _refreshWithCli().whenComplete(() {
+          _refreshing = null;
+        });
+        return (_cached = await refreshing).token;
       }
       throw StateError(
         'Firebase CLI OAuth client unknown, pass clientId and clientSecret '
@@ -170,17 +203,14 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
 
   /// See [refreshWithCli].
   Future<GoogleAccessToken> _refreshWithCli() async {
-    var result = await Shell(
-      verbose: false,
-      throwOnError: false,
-    ).run('firebase projects:list --json');
+    var result = await _runCommand('firebase projects:list --json');
     var token = _configAccessToken(
       ((await _readConfig())['tokens'] as Map?)?.cast<String, Object?>(),
     );
     if (token == null || !token.isValid) {
       throw StateError(
         'firebase projects:list did not refresh the login of $configPath, '
-        'run `firebase login --reauth`: ${result.errText.trim()}',
+        'run `firebase login --reauth`: ${result.err.trim()}',
       );
     }
     return token;
@@ -188,10 +218,16 @@ class FirebaseCliAccessTokenProvider implements GoogleAccessTokenProvider {
 }
 
 /// Uses `gcloud auth [application-default] print-access-token`.
+///
+/// gcloud runs in a background isolate (a desktop app's window does not
+/// stall), once for concurrent calls; its token is kept 10 minutes.
 class GcloudAccessTokenProvider implements GoogleAccessTokenProvider {
   /// True for the application default credentials.
   final bool applicationDefault;
   GoogleAccessToken? _cached;
+
+  /// The `print-access-token` under way, null otherwise.
+  Future<GoogleAccessToken>? _fetching;
   String? _quotaProjectId;
 
   /// Uses the gcloud login, or the application default credentials when
@@ -233,10 +269,13 @@ class GcloudAccessTokenProvider implements GoogleAccessTokenProvider {
       return 'gcloud application default credentials'
           '${_quotaProjectId != null ? ' (quota project $_quotaProjectId)' : ''}';
     }
-    var result = await Shell(
-      verbose: false,
-    ).run('gcloud config get-value account');
-    return 'gcloud ${result.outText.trim()}';
+    var result = await _runCommand('gcloud config get-value account');
+    if (result.exitCode != 0) {
+      throw StateError(
+        'gcloud config get-value account failed: ${result.err.trim()}',
+      );
+    }
+    return 'gcloud ${result.out.trim()}';
   }
 
   @override
@@ -245,23 +284,26 @@ class GcloudAccessTokenProvider implements GoogleAccessTokenProvider {
     if (cached != null && cached.isValid) {
       return cached.token;
     }
-    var result = await Shell(
-      verbose: false,
-      throwOnError: false,
-    ).run('$_authCommand print-access-token');
-    var token = result.outText.trim();
-    if (result.first.exitCode != 0 || token.isEmpty) {
+    var fetching = _fetching ??= _fetch().whenComplete(() {
+      _fetching = null;
+    });
+    return (_cached = await fetching).token;
+  }
+
+  Future<GoogleAccessToken> _fetch() async {
+    var result = await _runCommand('$_authCommand print-access-token');
+    var token = result.out.trim();
+    if (result.exitCode != 0 || token.isEmpty) {
       throw StateError(
         '$_authCommand print-access-token failed, '
-        'run `$_authCommand login`: ${result.errText.trim()}',
+        'run `$_authCommand login`: ${result.err.trim()}',
       );
     }
     // gcloud does not tell the remaining lifetime, keep it a short time.
-    _cached = GoogleAccessToken(
+    return GoogleAccessToken(
       token,
       DateTime.now().add(const Duration(minutes: 10)),
     );
-    return token;
   }
 }
 
